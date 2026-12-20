@@ -3,37 +3,38 @@
     x:Class="MultiRfApp.Views.AddManualPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Alta manual">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="14">
 
-            <Label Text="Protocolo" FontSize="13" TextColor="#9CA3AF" />
+            <Label Text="Protocolo" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Picker x:Name="ProtoPicker" Title="Protocolo" SelectedIndexChanged="OnProtoChanged" />
 
-            <Label Text="Nombre" FontSize="13" TextColor="#9CA3AF" />
+            <Label Text="Nombre" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Entry x:Name="NameEntry" Placeholder="puerta garaje" MaxLength="23" />
 
-            <Label Text="Serial (hex)" FontSize="13" TextColor="#9CA3AF" />
+            <Label Text="Serial (hex)" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Entry x:Name="SerialEntry" Placeholder="p. ej. 1a2b3c" Keyboard="Text" />
-                <Button Grid.Column="1" Text="Sugerir" Clicked="OnSuggest" BackgroundColor="#374151" TextColor="White" />
+                <Button Grid.Column="1" Text="Sugerir" Clicked="OnSuggest" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
             </Grid>
 
-            <Label Text="Tipo de mando" FontSize="13" TextColor="#9CA3AF" />
+            <Label Text="Tipo de mando" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Picker x:Name="KindPicker" Title="Tipo" />
 
             <VerticalStackLayout x:Name="BtnRow" IsVisible="False" Spacing="6">
-                <Label Text="Botón (V2)" FontSize="13" TextColor="#9CA3AF" />
+                <Label Text="Botón (V2)" FontSize="13" TextColor="{StaticResource AppMuted}" />
                 <Picker x:Name="BtnPicker" Title="Botón" />
             </VerticalStackLayout>
 
             <VerticalStackLayout x:Name="SeedRow" IsVisible="False" Spacing="6">
-                <Label Text="Seed (hex, opcional — BFT)" FontSize="13" TextColor="#9CA3AF" />
+                <Label Text="Seed (hex, opcional — BFT)" FontSize="13" TextColor="{StaticResource AppMuted}" />
                 <Entry x:Name="SeedEntry" Placeholder="auto" Keyboard="Text" MaxLength="8" />
             </VerticalStackLayout>
 
-            <Button Text="Guardar" Clicked="OnSave" BackgroundColor="#2563EB" TextColor="White" Margin="0,8,0,0" />
+            <Button Text="Guardar" Clicked="OnSave" BackgroundColor="{StaticResource AppAccent}" TextColor="White" Margin="0,8,0,0" />
 
         </VerticalStackLayout>
     </ScrollView>
