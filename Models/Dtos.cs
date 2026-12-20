@@ -88,6 +88,13 @@ public record RfRemoteDto(
 /// <summary>GET /api/new_serial?proto= -> {"serial":"&lt;hex>"}.</summary>
 public record NewSerialDto(string Serial);
 
+/// <summary>GET /api/hub/time -> reloj + ubicación + orto/ocaso del hub.</summary>
+public record TimeDto(bool Valid, long Epoch, string? Iso, string? Tz, double Lat, double Lon, string? Orto, string? Ocaso);
+
+/// <summary>GET /api/hub/freqcal -> offset (Hz) del cristal por radio (0=433, 1=868).</summary>
+public record FreqcalDto(List<FreqRadioDto> Radios);
+public record FreqRadioDto(int Radio, long Hz);
+
 /// <summary>GET /api/radios -> radios y sus bandas. radio 0 = 433 (conmutable), 1 = 868 (io, RX continua).</summary>
 public record RadioDto(int Id, string Label, long Sel, List<RadioBandDto> Bands);
 public record RadioBandDto(long Hz, string Label, string? Note);
