@@ -33,6 +33,10 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Dispositivos (sensores de entrada) ----
+    public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
