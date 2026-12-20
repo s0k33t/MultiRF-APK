@@ -23,6 +23,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("settings", typeof(SettingsPage));
         Routing.RegisterRoute("groupmembers", typeof(GroupMembersPage));   // Grupos -> editor de miembros
         Routing.RegisterRoute("addmanual", typeof(AddManualPage));         // Añadir -> alta manual
+        Routing.RegisterRoute("capture", typeof(CapturePage));             // Añadir -> clonar por marca
     }
 
     async void OnMenuAdd(object? sender, EventArgs e) => await Open("add");
