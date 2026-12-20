@@ -3,12 +3,29 @@
     x:Class="MultiRfApp.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:MultiRfApp"
-    Title="MultiRfApp">
+    xmlns:views="clr-namespace:MultiRfApp.Views"
+    Title="Persianes Ricart"
+    FlyoutBehavior="Flyout">
 
-    <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+    <!-- Tabs inferiores (uso diario) -->
+    <TabBar>
+        <ShellContent Title="Mandos" Route="mandos" ContentTemplate="{DataTemplate views:RemotesPage}" />
+        <ShellContent Title="Dispositivos" Route="devices" ContentTemplate="{DataTemplate views:DevicesPage}" />
+        <ShellContent Title="Automatizaciones" Route="auto" ContentTemplate="{DataTemplate views:RulesPage}" />
+    </TabBar>
+
+    <!-- Hamburguesa (menos frecuente) -->
+    <FlyoutItem Title="Añadir mando" Route="add">
+        <ShellContent ContentTemplate="{DataTemplate views:AddPage}" />
+    </FlyoutItem>
+    <FlyoutItem Title="Grupos" Route="groups">
+        <ShellContent ContentTemplate="{DataTemplate views:GroupsPage}" />
+    </FlyoutItem>
+    <FlyoutItem Title="Variables" Route="vars">
+        <ShellContent ContentTemplate="{DataTemplate views:VarsPage}" />
+    </FlyoutItem>
+    <FlyoutItem Title="Ajustes" Route="settings">
+        <ShellContent ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </FlyoutItem>
 
 </Shell>
