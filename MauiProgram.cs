@@ -25,6 +25,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<ControlPage>();
 		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddTransient<DevicesPage>();
+		builder.Services.AddTransient<RulesPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
