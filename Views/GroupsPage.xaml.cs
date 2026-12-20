@@ -61,7 +61,7 @@ public partial class GroupsPage : ContentPage
         var a = await DisplayActionSheet(g.Name, "Cancelar", null, "Miembros", "Renombrar", "Borrar");
         if (a == "Miembros")
         {
-            await GoToAsync($"groupmembers?id={g.Id}&members={g.MemberCsv}");
+            await Shell.Current.GoToAsync($"groupmembers?id={g.Id}&members={g.MemberCsv}");
         }
         else if (a == "Renombrar")
         {
