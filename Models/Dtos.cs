@@ -126,8 +126,8 @@ public static class CloneBrands
     };
 }
 
-/// <summary>GET /api/rules -> lista. Solo los escalares para la lista; trig/cond/then/else
-/// (internos de la regla) se ignoran aqui (son del editor, pendiente).</summary>
+/// <summary>GET /api/rules -> lista. Escalares para la tarjeta + trig/cond/then/else
+/// (internos de la regla) que necesita el editor al reabrir una regla.</summary>
 public record RuleDto(
     int Id,
     string Name,
@@ -138,7 +138,27 @@ public record RuleDto(
     int Days,
     int Jit,
     int Sec,
-    int Latched);
+    int Latched,
+    List<RuleTrigDto>? Trig = null,
+    List<List<RuleCondDto>>? Cond = null,
+    List<RuleActDto>? Then = null,
+    List<RuleActDto>? Else = null);
+
+/// <summary>Disparador: s=fuente, o=operador, r=ref, a=aux (boton/astro), thr, hyst.</summary>
+public record RuleTrigDto(int S, int O, int R, int A, double Thr, double Hyst);
+/// <summary>Termino de condicion: s/o/r, n=negado, thr, thr2 (ventana).</summary>
+public record RuleCondDto(int S, int O, int R, int N, double Thr, double Thr2);
+/// <summary>Accion: t=destino (mando/grupo/var), r=ref, c=cmd, v=valor (var).</summary>
+public record RuleActDto(int T, int R, int C, double V);
+
+/// <summary>GET /api/signals -> sensores guardados (para los desplegables del editor).</summary>
+public record SignalDto(
+    [property: JsonPropertyName("dev_id")] int DevId,
+    string Name,
+    int Tipo,
+    bool Valida,
+    double Valor,
+    string? Unidad);
 
 /// <summary>GET /api/groups -> lista. members = ids de mando (1..255).</summary>
 public record GroupDto(int Id, string Name, int Count, List<int> Members);
