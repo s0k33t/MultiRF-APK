@@ -62,4 +62,15 @@ public partial class RulesPage : ContentPage
             catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
         }
     }
+
+    // Tap en la tarjeta -> editar esa regla.
+    async void OnEdit(object? sender, EventArgs e)
+    {
+        if (sender is Element el && el.BindingContext is RuleVm vm)
+            await Shell.Current.GoToAsync($"ruleedit?id={vm.Id}");
+    }
+
+    // FAB -> crear una regla nueva.
+    async void OnAdd(object? sender, EventArgs e)
+        => await Shell.Current.GoToAsync("ruleedit");
 }
