@@ -70,6 +70,24 @@ public record RfDto(
     [property: JsonPropertyName("humi_c100")] int? HumiC100,
     [property: JsonPropertyName("batt")] int? Batt);
 
+/// <summary>GET /api/rfremotes -> mandos oidos de forma PASIVA (para clonar). Trae todo lo
+/// necesario para el alta: proto, serial(hex), rolling, button, variant, seed(hex), ready.</summary>
+public record RfRemoteDto(
+    int Proto,
+    int Kind,
+    string Serial,
+    [property: JsonPropertyName("serial_dec")] long SerialDec,
+    int Button,
+    long Rolling,
+    int Variant,
+    string Seed,
+    int Ready,
+    [property: JsonPropertyName("rssi")] int? Rssi,
+    [property: JsonPropertyName("age_ms")] long? AgeMs);
+
+/// <summary>GET /api/new_serial?proto= -> {"serial":"&lt;hex>"}.</summary>
+public record NewSerialDto(string Serial);
+
 /// <summary>GET /api/rules -> lista. Solo los escalares para la lista; trig/cond/then/else
 /// (internos de la regla) se ignoran aqui (son del editor, pendiente).</summary>
 public record RuleDto(
@@ -90,12 +108,31 @@ public record GroupDto(int Id, string Name, int Count, List<int> Members);
 /// <summary>GET /api/vars -> lista. type: 0=bool, 1=num (VAR_TYPE_* del firmware).</summary>
 public record VarDto(int Id, string Name, int Type, int Persist, double Value);
 
-/// <summary>Nombres de protocolo (enum 0..12 del firmware) para los badges.</summary>
+/// <summary>Nombres de protocolo (enum 0..12 del firmware) para badges y selector.</summary>
 public static class ProtoNames
 {
     static readonly string[] N =
         { "RTS", "FloR-S", "Enjoy", "Ditec", "V2", "Came", "AOK", "Cherubini", "BFT", "io", "Gol4", "HCS101", "MIK" };
     public static string Of(int p) => (p >= 0 && p < N.Length) ? N[p] : $"proto{p}";
+    public static IReadOnlyList<string> All => N;
+
+    // Protos con tratamiento especial en el alta (indices del enum).
+    public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8;
+}
+
+/// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
+public static class Kinds
+{
+    public static readonly (int K, string Label)[] All =
+    {
+        (0, "Genérico (▲ ■ ▼)"),
+        (1, "Un botón"),
+        (2, "Posición"),
+        (3, "Orientación"),
+        (4, "Posición + Orientación"),
+    };
+    public static string Label(int k) => (k >= 0 && k < All.Length) ? All[k].Label : $"kind{k}";
+    public static IReadOnlyList<string> Labels => All.Select(x => x.Label).ToList();
 }
 
 /// <summary>Vista de un mando para la lista (nombre + nombre de protocolo).</summary>
@@ -113,6 +150,40 @@ public class RemoteVm
         Kind = d.Kind;
         Proto = d.Proto;
         ProtoName = ProtoNames.Of(d.Proto);
+    }
+}
+
+/// <summary>Vista de un mando detectado pasivamente (candidato a clonar).</summary>
+public class RfRemoteVm
+{
+    public int Proto { get; }
+    public int Kind { get; }
+    public string SerialHex { get; }
+    public long Rolling { get; }
+    public int Button { get; }
+    public int Variant { get; }
+    public string SeedHex { get; }
+    public bool Ready { get; }
+    public string Title { get; }
+    public string Sub { get; }
+
+    public RfRemoteVm(RfRemoteDto d)
+    {
+        Proto = d.Proto;
+        Kind = d.Kind;
+        SerialHex = d.Serial;
+        Rolling = d.Rolling;
+        Button = d.Button;
+        Variant = d.Variant;
+        SeedHex = d.Seed;
+        Ready = d.Ready != 0;
+        Title = $"{ProtoNames.Of(d.Proto)} · {d.Serial}";
+        var p = new List<string>();
+        if (d.Proto == ProtoNames.V2) p.Add($"botón {d.Button}");
+        p.Add($"rolling {d.Rolling}");
+        if (d.Rssi.HasValue) p.Add($"{d.Rssi} dBm");
+        p.Add(Ready ? "listo" : "incompleto");
+        Sub = string.Join(" · ", p);
     }
 }
 
