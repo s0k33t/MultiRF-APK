@@ -215,6 +215,34 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Ajustes del hub (hora, frecuencia, reinicio) ----
+    public async Task<TimeDto?> GetTimeAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<TimeDto>($"{Base}/api/hub/time", J, ct);
+
+    public async Task<string> SetTimeAsync(string tz, double lat, double lon, CancellationToken ct = default)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var url = $"{Base}/api/hub/time?lat={lat.ToString(inv)}&lon={lon.ToString(inv)}";
+        if (!string.IsNullOrWhiteSpace(tz)) url += $"&tz={Uri.EscapeDataString(tz)}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<FreqcalDto?> GetFreqcalAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<FreqcalDto>($"{Base}/api/hub/freqcal", J, ct);
+
+    public async Task<string> SetFreqcalAsync(int radio, long hz, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/hub/freqcal?radio={radio}&hz={hz}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> RebootAsync(CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/reboot", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
