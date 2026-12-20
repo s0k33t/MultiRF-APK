@@ -5,51 +5,62 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     Title="Dispositivos">
 
-    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
-        <CollectionView x:Name="List" Margin="12" IsGrouped="True">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Nada por aquí" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="Ni guardados ni detectados. Desliza para refrescar." FontSize="13" TextColor="Gray" HorizontalOptions="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
+    <Grid RowDefinitions="Auto,*">
 
-            <CollectionView.GroupHeaderTemplate>
-                <DataTemplate>
-                    <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
-                           TextColor="#9CA3AF" Margin="2,14,2,4" />
-                </DataTemplate>
-            </CollectionView.GroupHeaderTemplate>
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="12,10,12,2">
+            <Label Grid.Column="0" Text="Banda 433:" VerticalOptions="Center" TextColor="#9CA3AF" />
+            <Picker Grid.Column="1" x:Name="BandPicker" SelectedIndexChanged="OnBandChanged" />
+            <Button Grid.Column="2" Text="Limpiar" Clicked="OnClear"
+                    BackgroundColor="#374151" TextColor="White" HeightRequest="40" Padding="14,0" />
+        </Grid>
 
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                            StrokeShape="RoundRectangle 12">
-                        <VerticalStackLayout Spacing="4">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <Label Text="{Binding Name}" FontSize="16" TextColor="White" VerticalOptions="Center" />
-                                <Border Grid.Column="1" Padding="8,3" BackgroundColor="#374151" StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 8" VerticalOptions="Center">
-                                    <Label Text="{Binding Source}" FontSize="12" TextColor="White" />
-                                </Border>
-                            </Grid>
-                            <Label Text="{Binding Addr}" FontSize="12" TextColor="#9CA3AF" />
-                            <Label Text="{Binding Readings}" FontSize="13" TextColor="#D1D5DB" />
-                            <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="0,6,0,0">
-                                <Label Text="{Binding RemoteHint}" IsVisible="{Binding ShowHint}" FontSize="11"
-                                       TextColor="#F59E0B" VerticalOptions="Center" />
-                                <Button Text="Guardar" IsVisible="{Binding ShowGuardar}" Clicked="OnSave"
-                                        BackgroundColor="#2563EB" TextColor="White" HeightRequest="38" Padding="16,0" />
-                                <Button Text="Añadir" IsVisible="{Binding ShowAnadir}" Clicked="OnAddRemote"
-                                        BackgroundColor="#2563EB" TextColor="White" HeightRequest="38" Padding="16,0" />
-                                <Button Text="⋯" IsVisible="{Binding ShowMenu}" Clicked="OnManage"
-                                        BackgroundColor="Transparent" TextColor="#9CA3AF" FontSize="20" WidthRequest="44" />
-                            </HorizontalStackLayout>
-                        </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+        <RefreshView x:Name="Refresh" Grid.Row="1" Refreshing="OnRefresh">
+            <CollectionView x:Name="List" Margin="12,2,12,12" IsGrouped="True">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                        <Label Text="Nada por aquí" FontSize="18" HorizontalOptions="Center" />
+                        <Label Text="Ni guardados ni detectados. Pulsa un mando/sensor cerca del hub." FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate>
+                        <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
+                               TextColor="#9CA3AF" Margin="2,14,2,4" />
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                                StrokeShape="RoundRectangle 12">
+                            <VerticalStackLayout Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Label Text="{Binding Name}" FontSize="16" TextColor="White" VerticalOptions="Center" />
+                                    <Border Grid.Column="1" Padding="8,3" BackgroundColor="#374151" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 8" VerticalOptions="Center">
+                                        <Label Text="{Binding Source}" FontSize="12" TextColor="White" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding Addr}" FontSize="12" TextColor="#9CA3AF" />
+                                <Label Text="{Binding Readings}" FontSize="13" TextColor="#D1D5DB" />
+                                <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="0,6,0,0">
+                                    <Label Text="{Binding RemoteHint}" IsVisible="{Binding ShowHint}" FontSize="11"
+                                           TextColor="#F59E0B" VerticalOptions="Center" />
+                                    <Button Text="Guardar" IsVisible="{Binding ShowGuardar}" Clicked="OnSave"
+                                            BackgroundColor="#2563EB" TextColor="White" HeightRequest="38" Padding="16,0" />
+                                    <Button Text="Añadir" IsVisible="{Binding ShowAnadir}" Clicked="OnAddRemote"
+                                            BackgroundColor="#2563EB" TextColor="White" HeightRequest="38" Padding="16,0" />
+                                    <Button Text="⋯" IsVisible="{Binding ShowMenu}" Clicked="OnManage"
+                                            BackgroundColor="Transparent" TextColor="#9CA3AF" FontSize="20" WidthRequest="44" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+    </Grid>
 
 </ContentPage>
