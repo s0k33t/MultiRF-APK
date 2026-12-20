@@ -179,6 +179,28 @@ public static class ProtoNames
     public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8;
 }
 
+/// <summary>Color de badge por protocolo (enum 0..12), fondo sólido + texto blanco.</summary>
+public static class ProtoPalette
+{
+    static readonly string[] Hex =
+    {
+        "#3B82F6", // 0 RTS
+        "#16A34A", // 1 FloR-S
+        "#D97706", // 2 Enjoy
+        "#0891B2", // 3 Ditec
+        "#7C3AED", // 4 V2
+        "#2563EB", // 5 Came
+        "#9333EA", // 6 AOK
+        "#E11D48", // 7 Cherubini
+        "#6D28D9", // 8 BFT
+        "#0D9488", // 9 io
+        "#CA8A04", // 10 Gol4
+        "#DB2777", // 11 HCS101
+        "#475569", // 12 MIK
+    };
+    public static Color Of(int p) => Color.FromArgb(p >= 0 && p < Hex.Length ? Hex[p] : "#475569");
+}
+
 /// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
 public static class Kinds
 {
