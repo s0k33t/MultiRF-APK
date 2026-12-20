@@ -1,26 +1,34 @@
 using System.Linq;
+using MultiRfApp.Models;
 using MultiRfApp.Services;
 
 namespace MultiRfApp.Views;
 
 /// <summary>
-/// Control diario de un mando. Recibe id+name por query (desde Mandos). Resuelve su cover
-/// (GET /api/covers -> el que tiene id == remote.id) y construye el pad SEGUN SUS CAPS:
-///   - "pulso"  -> un solo boton Pulsar (cmd=pulsar)
-///   - "abrir"  -> Subir / Stop / Bajar (abrir/parar/cerrar)
-///   - "pos_cmd"/"tilt_cmd" -> sliders de posicion/orientacion (pendiente)
-/// Todo por /api/covers/cmd. La programacion/combos NO van aqui (por diseño, /tx local).
+/// Control diario de un mando. El PAD se decide por kind/proto (igual que renderControl de
+/// la web del hub), NO por las caps: las caps describen el cover, pero quien manda el layout
+/// es el kind. El COMANDO siempre es abrir/parar/cerrar (COVER_CMD = up:abrir, down:cerrar,
+/// stop:parar), enviado por /api/covers/cmd con el uid del cover.
+///   kind 0 -> Subir/Stop/Bajar · kind 1 -> Pulsar · kind 2/3/4 -> posicion/orientacion (+Stop)
+///   si no 1/2/3/4 y proto Ditec(3)/Gol4(10) -> Boton 1 / Boton 2
+/// Posicion/orientacion (sliders) y la programacion (por /tx local) quedan para despues.
 /// </summary>
 [QueryProperty(nameof(RemoteIdStr), "id")]
 [QueryProperty(nameof(RemoteName), "name")]
+[QueryProperty(nameof(KindStr), "kind")]
+[QueryProperty(nameof(ProtoStr), "proto")]
 public partial class ControlPage : ContentPage
 {
+    const int DITEC = 3, GOL4 = 10;
+
     readonly HubClient _hub;
-    int _remoteId;
+    int _remoteId, _kind, _proto;
     long _coverUid;
     bool _isCover;
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
+    public string KindStr { set { int.TryParse(value, out _kind); } }
+    public string ProtoStr { set { int.TryParse(value, out _proto); } }
     public string RemoteName { set { Title = Uri.UnescapeDataString(value ?? "Control"); } }
 
     public ControlPage(HubClient hub)
@@ -32,43 +40,35 @@ public partial class ControlPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadCover();
+        BuildPad();            // depende solo de kind/proto -> no necesita red
+        await ResolveCover();  // el uid para poder enviar
     }
 
-    async Task LoadCover()
+    void BuildPad()
     {
         Pad.Children.Clear();
-        try
+
+        if (_kind == 2 || _kind == 3 || _kind == 4)
         {
-            var covers = await _hub.GetCoversAsync();
-            var c = covers?.Covers?.FirstOrDefault(x => x.Id == _remoteId);
-            if (c is null)
+            // POS/TILT/STACK: sliders de posicion (+orientacion en 3/4) -> proxima iteracion.
+            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
+            Pad.Children.Add(new Label
             {
-                _isCover = false;
-                Status.Text = "Este mando no se controla por covers.\nProgramación/avanzado: pendiente (canal local /tx).";
-                return;
-            }
-            _isCover = true;
-            _coverUid = c.Uid;
-            Status.Text = $"caps: {c.Caps}";
-            BuildPad(c.Caps ?? "");
+                Text = _kind == 2 ? "Posición: slider próximamente" : "Posición/orientación: sliders próximamente",
+                FontSize = 13,
+                TextColor = Colors.Gray,
+                HorizontalOptions = LayoutOptions.Center
+            });
         }
-        catch (Exception ex)
+        else if (_kind == 1)
         {
-            Status.Text = $"Sin conexión: {ex.Message}";
+            Pad.Children.Add(MakeButton("Pulsar", "#1565C0", "abrir"));
         }
-    }
-
-    void BuildPad(string caps)
-    {
-        Pad.Children.Clear();
-
-        bool pulso = caps.Contains("pulso");
-        bool abrir = caps.Contains("abrir");
-
-        if (pulso && !abrir)
+        else if (_proto == DITEC || _proto == GOL4)
         {
-            Pad.Children.Add(MakeButton("● Pulsar", "#1565C0", "pulsar"));
+            // Dos pulsadores sin direccion: cada boton es una credencial (lo decide la central).
+            Pad.Children.Add(MakeButton("Botón 1", "#1565C0", "abrir"));
+            Pad.Children.Add(MakeButton("Botón 2", "#1565C0", "cerrar"));
         }
         else
         {
@@ -76,8 +76,31 @@ public partial class ControlPage : ContentPage
             Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
             Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
         }
+    }
 
-        // pos_cmd / tilt_cmd -> sliders de posicion/orientacion: proxima iteracion.
+    async Task ResolveCover()
+    {
+        var head = $"kind {_kind} · {ProtoNames.Of(_proto)}";
+        try
+        {
+            var covers = await _hub.GetCoversAsync();
+            var c = covers?.Covers?.FirstOrDefault(x => x.Id == _remoteId);
+            if (c is null)
+            {
+                _isCover = false;
+                Status.Text = $"{head} — este mando no es cover (envío por /tx local, pendiente).";
+            }
+            else
+            {
+                _isCover = true;
+                _coverUid = c.Uid;
+                Status.Text = $"{head} · caps: {c.Caps}";
+            }
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"{head} · sin conexión: {ex.Message}";
+        }
     }
 
     Button MakeButton(string text, string colorHex, string cmd)
@@ -96,15 +119,8 @@ public partial class ControlPage : ContentPage
 
     async Task Send(string cmd)
     {
-        if (!_isCover) return;
-        try
-        {
-            var resp = await _hub.CoverCmdAsync(_coverUid, cmd);
-            Status.Text = resp;
-        }
-        catch (Exception ex)
-        {
-            Status.Text = $"Error: {ex.Message}";
-        }
+        if (!_isCover) { Status.Text = "Sin cover: envío pendiente (/tx local)."; return; }
+        try { Status.Text = await _hub.CoverCmdAsync(_coverUid, cmd); }
+        catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
 }
