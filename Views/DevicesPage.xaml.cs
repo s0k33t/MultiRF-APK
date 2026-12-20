@@ -24,8 +24,22 @@ public partial class DevicesPage : ContentPage
     {
         try
         {
-            var devs = await _hub.GetDevicesAsync();
-            List.ItemsSource = devs.Select(d => new DeviceVm(d)).ToList();
+            var saved = await _hub.GetDevicesAsync();
+            var ble = await _hub.GetBleAsync();
+            var rf = await _hub.GetRfAsync();
+
+            var savedAddrs = saved.Select(d => d.Addr).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var savedVms = saved.Select(DeviceVm.FromDevice).ToList();
+            var detected = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
+                .Concat(rf.Where(r => !savedAddrs.Contains(r.Addr)).Select(DeviceVm.FromRf))
+                .ToList();
+
+            var groups = new List<DeviceGroup>();
+            if (savedVms.Count > 0) groups.Add(new DeviceGroup("Guardados", savedVms));
+            if (detected.Count > 0) groups.Add(new DeviceGroup("Detectados (sin guardar)", detected));
+
+            List.ItemsSource = groups;
         }
         catch (Exception ex)
         {
