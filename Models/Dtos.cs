@@ -31,8 +31,7 @@ public record CoverDto(
     [property: JsonPropertyName("pos_dudosa")] bool PosDudosa,
     [property: JsonPropertyName("leido_hace_s")] long LeidoHaceS);
 
-/// <summary>GET /api/devices -> lista. Los campos de lectura (rssi, temp...) solo vienen
-/// si el sensor esta en vivo, por eso son nullable.</summary>
+/// <summary>GET /api/devices -> sensores GUARDADOS (con lectura en vivo adjunta si la hay).</summary>
 public record DeviceDto(
     int Id,
     string Name,
@@ -46,6 +45,29 @@ public record DeviceDto(
     [property: JsonPropertyName("batt")] int? Batt,
     [property: JsonPropertyName("motion")] int? Motion,
     [property: JsonPropertyName("door")] int? Door);
+
+/// <summary>GET /api/ble -> sensores BLE/BTHome en vivo.</summary>
+public record BleDto(
+    [property: JsonPropertyName("mac")] string Mac,
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("rssi")] int? Rssi,
+    [property: JsonPropertyName("age_ms")] long? AgeMs,
+    [property: JsonPropertyName("temp_c100")] int? TempC100,
+    [property: JsonPropertyName("humi_c100")] int? HumiC100,
+    [property: JsonPropertyName("batt")] int? Batt,
+    [property: JsonPropertyName("motion")] int? Motion,
+    [property: JsonPropertyName("door")] int? Door);
+
+/// <summary>GET /api/rf -> sensores 433 en vivo.</summary>
+public record RfDto(
+    [property: JsonPropertyName("addr")] string Addr,
+    [property: JsonPropertyName("id")] int Id,
+    [property: JsonPropertyName("channel")] int Channel,
+    [property: JsonPropertyName("rssi")] int? Rssi,
+    [property: JsonPropertyName("age_ms")] long? AgeMs,
+    [property: JsonPropertyName("temp_c100")] int? TempC100,
+    [property: JsonPropertyName("humi_c100")] int? HumiC100,
+    [property: JsonPropertyName("batt")] int? Batt);
 
 /// <summary>Nombres de protocolo (enum 0..12 del firmware) para los badges.</summary>
 public static class ProtoNames
@@ -73,29 +95,44 @@ public class RemoteVm
     }
 }
 
-/// <summary>Vista de un dispositivo/sensor para la lista.</summary>
+/// <summary>Vista de un sensor (guardado o detectado) para la lista.</summary>
 public class DeviceVm
 {
     public string Name { get; }
     public string Source { get; }
     public string Addr { get; }
     public string Readings { get; }
+    public bool Saved { get; }
 
-    public DeviceVm(DeviceDto d)
+    DeviceVm(string name, string source, string addr, string readings, bool saved)
     {
-        Name = (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name;
-        Source = d.Source == 1 ? "433" : "BLE";
-        Addr = d.Addr;
+        Name = name; Source = source; Addr = addr; Readings = readings; Saved = saved;
+    }
 
+    public static DeviceVm FromDevice(DeviceDto d) => new(
+        (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
+        d.Source == 1 ? "433" : "BLE", d.Addr,
+        BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs), true);
+
+    public static DeviceVm FromBle(BleDto b) => new(
+        string.IsNullOrWhiteSpace(b.Name) ? b.Mac : b.Name!, "BLE", b.Mac,
+        BuildReadings(b.TempC100, b.HumiC100, b.Batt, b.Door, b.Motion, b.Rssi, b.AgeMs), false);
+
+    public static DeviceVm FromRf(RfDto r) => new(
+        r.Addr, "433", r.Addr,
+        BuildReadings(r.TempC100, r.HumiC100, r.Batt, null, null, r.Rssi, r.AgeMs), false);
+
+    static string BuildReadings(int? temp, int? humi, int? batt, int? door, int? motion, int? rssi, long? ageMs)
+    {
         var p = new List<string>();
-        if (d.TempC100.HasValue) p.Add($"{d.TempC100.Value / 100.0:0.0} °C");
-        if (d.HumiC100.HasValue) p.Add($"{d.HumiC100.Value / 100.0:0} %HR");
-        if (d.Batt.HasValue) p.Add($"batería {d.Batt}%");
-        if (d.Door.HasValue) p.Add(d.Door.Value != 0 ? "puerta abierta" : "puerta cerrada");
-        if (d.Motion.HasValue) p.Add(d.Motion.Value != 0 ? "movimiento" : "sin movimiento");
-        if (d.Rssi.HasValue) p.Add($"{d.Rssi} dBm");
-        if (d.AgeMs.HasValue) p.Add(Age(d.AgeMs.Value));
-        Readings = p.Count > 0 ? string.Join(" · ", p) : "sin lectura en vivo";
+        if (temp.HasValue) p.Add($"{temp.Value / 100.0:0.0} °C");
+        if (humi.HasValue) p.Add($"{humi.Value / 100.0:0} %HR");
+        if (batt.HasValue) p.Add($"batería {batt}%");
+        if (door.HasValue) p.Add(door.Value != 0 ? "puerta abierta" : "puerta cerrada");
+        if (motion.HasValue) p.Add(motion.Value != 0 ? "movimiento" : "sin movimiento");
+        if (rssi.HasValue) p.Add($"{rssi} dBm");
+        if (ageMs.HasValue) p.Add(Age(ageMs.Value));
+        return p.Count > 0 ? string.Join(" · ", p) : "sin lectura en vivo";
     }
 
     static string Age(long ms)
@@ -105,4 +142,11 @@ public class DeviceVm
         if (s < 3600) return $"hace {s / 60} min";
         return $"hace {s / 3600} h";
     }
+}
+
+/// <summary>Grupo para la CollectionView agrupada (Guardados / Detectados).</summary>
+public class DeviceGroup : List<DeviceVm>
+{
+    public string Title { get; }
+    public DeviceGroup(string title, IEnumerable<DeviceVm> items) : base(items.ToList()) { Title = title; }
 }
