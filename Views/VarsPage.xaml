@@ -5,39 +5,43 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     Title="Variables">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="+" Clicked="OnCreate" />
-    </ContentPage.ToolbarItems>
+    <Grid>
+        <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
+            <CollectionView x:Name="List" Margin="12">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                        <Label Text="Sin variables" FontSize="18" HorizontalOptions="Center" />
+                        <Label Text="Crea una con el botón +. Elige tipo (On/Off o número) y si es persistente."
+                               FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                                StrokeShape="RoundRectangle 12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
+                                    <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" VerticalOptions="Center" IsVisible="{Binding IsBool}"
+                                        IsToggled="{Binding BoolValue, Mode=OneTime}" Toggled="OnToggle" />
+                                <Label Grid.Column="1" VerticalOptions="Center" IsVisible="{Binding IsNum}"
+                                       Text="{Binding ValueLabel}" FontSize="16" TextColor="White" />
+                                <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44"
+                                        BackgroundColor="Transparent" TextColor="#9CA3AF" Clicked="OnMenu" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
 
-    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
-        <CollectionView x:Name="List" Margin="12">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Sin variables" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="Crea una con +. Nace booleana; cámbiala con su menú (⋯)."
-                           FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                            StrokeShape="RoundRectangle 12">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
-                                <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
-                            </VerticalStackLayout>
-                            <Switch Grid.Column="1" VerticalOptions="Center" IsVisible="{Binding IsBool}"
-                                    IsToggled="{Binding BoolValue, Mode=OneTime}" Toggled="OnToggle" />
-                            <Label Grid.Column="1" VerticalOptions="Center" IsVisible="{Binding IsNum}"
-                                   Text="{Binding ValueLabel}" FontSize="16" TextColor="White" />
-                            <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44"
-                                    BackgroundColor="Transparent" TextColor="#9CA3AF" Clicked="OnMenu" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+        <Button Text="+" Clicked="OnCreate"
+                HorizontalOptions="End" VerticalOptions="End" Margin="0,0,20,20"
+                WidthRequest="58" HeightRequest="58" CornerRadius="29"
+                FontSize="26" FontAttributes="Bold"
+                BackgroundColor="#2563EB" TextColor="White" />
+    </Grid>
 
 </ContentPage>
