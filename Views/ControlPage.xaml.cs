@@ -5,13 +5,15 @@ using MultiRfApp.Services;
 namespace MultiRfApp.Views;
 
 /// <summary>
-/// Control diario de un mando. El PAD se decide por kind/proto (igual que renderControl de
-/// la web del hub), NO por las caps: las caps describen el cover, pero quien manda el layout
-/// es el kind. El COMANDO siempre es abrir/parar/cerrar (COVER_CMD = up:abrir, down:cerrar,
-/// stop:parar), enviado por /api/covers/cmd con el uid del cover.
-///   kind 0 -> Subir/Stop/Bajar · kind 1 -> Pulsar · kind 2/3/4 -> posicion/orientacion (+Stop)
-///   si no 1/2/3/4 y proto Ditec(3)/Gol4(10) -> Boton 1 / Boton 2
-/// Posicion/orientacion (sliders) y la programacion (por /tx local) quedan para despues.
+/// Control diario de un mando. DOS cosas distintas:
+///   - El LAYOUT del pad lo decide kind/proto (como renderControl de la web):
+///       kind 0 -> Subir/Stop/Bajar · kind 1 -> un boton · kind 2/3/4 -> posicion (+orientacion)
+///       · si no 1/2/3/4 y proto Ditec(3)/Gol4(10) -> Boton 1 / Boton 2
+///   - El COMANDO que acepta el cover lo dicen sus CAPS: un cover con 'abrir' usa
+///     abrir/parar/cerrar; uno de 'pulso' (p.ej. BFT 1 boton) usa 'pulsar'. Mandar 'abrir'
+///     a un cover de pulso devuelve "ese cover no tiene esa capacidad".
+/// Envio por /api/covers/cmd con el uid. Sliders de posicion/orientacion y la programacion
+/// (/tx local) quedan para despues.
 /// </summary>
 [QueryProperty(nameof(RemoteIdStr), "id")]
 [QueryProperty(nameof(RemoteName), "name")]
@@ -25,6 +27,7 @@ public partial class ControlPage : ContentPage
     int _remoteId, _kind, _proto;
     long _coverUid;
     bool _isCover;
+    string _caps = "";
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -40,42 +43,8 @@ public partial class ControlPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        BuildPad();            // depende solo de kind/proto -> no necesita red
-        await ResolveCover();  // el uid para poder enviar
-    }
-
-    void BuildPad()
-    {
-        Pad.Children.Clear();
-
-        if (_kind == 2 || _kind == 3 || _kind == 4)
-        {
-            // POS/TILT/STACK: sliders de posicion (+orientacion en 3/4) -> proxima iteracion.
-            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
-            Pad.Children.Add(new Label
-            {
-                Text = _kind == 2 ? "Posición: slider próximamente" : "Posición/orientación: sliders próximamente",
-                FontSize = 13,
-                TextColor = Colors.Gray,
-                HorizontalOptions = LayoutOptions.Center
-            });
-        }
-        else if (_kind == 1)
-        {
-            Pad.Children.Add(MakeButton("Pulsar", "#1565C0", "abrir"));
-        }
-        else if (_proto == DITEC || _proto == GOL4)
-        {
-            // Dos pulsadores sin direccion: cada boton es una credencial (lo decide la central).
-            Pad.Children.Add(MakeButton("Botón 1", "#1565C0", "abrir"));
-            Pad.Children.Add(MakeButton("Botón 2", "#1565C0", "cerrar"));
-        }
-        else
-        {
-            Pad.Children.Add(MakeButton("▲ Subir", "#2E7D32", "abrir"));
-            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
-            Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
-        }
+        await ResolveCover();  // primero el cover -> uid + caps
+        BuildPad();            // el pad usa kind/proto (layout) y caps (comando)
     }
 
     async Task ResolveCover()
@@ -94,12 +63,49 @@ public partial class ControlPage : ContentPage
             {
                 _isCover = true;
                 _coverUid = c.Uid;
-                Status.Text = $"{head} · caps: {c.Caps}";
+                _caps = c.Caps ?? "";
+                Status.Text = $"{head} · caps: {_caps}";
             }
         }
         catch (Exception ex)
         {
             Status.Text = $"{head} · sin conexión: {ex.Message}";
+        }
+    }
+
+    void BuildPad()
+    {
+        Pad.Children.Clear();
+
+        // El comando de "abrir/accionar" depende de la capacidad del cover:
+        // con 'abrir' -> "abrir"; si no (p.ej. 'pulso') -> "pulsar".
+        string openCmd = _caps.Contains("abrir") ? "abrir" : "pulsar";
+
+        if (_kind == 2 || _kind == 3 || _kind == 4)
+        {
+            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
+            Pad.Children.Add(new Label
+            {
+                Text = _kind == 2 ? "Posición: slider próximamente" : "Posición/orientación: sliders próximamente",
+                FontSize = 13,
+                TextColor = Colors.Gray,
+                HorizontalOptions = LayoutOptions.Center
+            });
+        }
+        else if (_kind == 1)
+        {
+            Pad.Children.Add(MakeButton("Pulsar", "#1565C0", openCmd));
+        }
+        else if (_proto == DITEC || _proto == GOL4)
+        {
+            Pad.Children.Add(MakeButton("Botón 1", "#1565C0", "abrir"));
+            Pad.Children.Add(MakeButton("Botón 2", "#1565C0", "cerrar"));
+        }
+        else
+        {
+            Pad.Children.Add(MakeButton("▲ Subir", "#2E7D32", "abrir"));
+            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
+            Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
         }
     }
 
