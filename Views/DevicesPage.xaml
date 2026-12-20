@@ -8,10 +8,11 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="12,10,12,2">
-            <Label Grid.Column="0" Text="Banda 433:" VerticalOptions="Center" TextColor="{StaticResource AppMuted}" />
-            <Picker Grid.Column="1" x:Name="BandPicker" SelectedIndexChanged="OnBandChanged" />
-            <Button Grid.Column="2" Text="Limpiar" Clicked="OnClear"
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="12,10,12,2" VerticalOptions="Center">
+            <ScrollView Grid.Column="0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout x:Name="BandBar" Spacing="14" />
+            </ScrollView>
+            <Button Grid.Column="1" Text="Limpiar" Clicked="OnClear" VerticalOptions="Center"
                     BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" HeightRequest="40" Padding="14,0" />
         </Grid>
 
