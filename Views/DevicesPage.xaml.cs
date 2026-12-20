@@ -7,6 +7,8 @@ namespace MultiRfApp.Views;
 public partial class DevicesPage : ContentPage
 {
     readonly HubClient _hub;
+    IDispatcherTimer? _timer;   // sondeo en vivo (sensores + mandos detectados)
+    string _sig = "";           // firma de la última lista, para no reconstruir sin cambios
 
     public DevicesPage(HubClient hub)
     {
@@ -17,10 +19,27 @@ public partial class DevicesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await Load();
+        await Load(force: true);
+        StartPolling();
     }
 
-    async Task Load()
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _timer?.Stop();
+        _timer = null;
+    }
+
+    void StartPolling()
+    {
+        _timer?.Stop();
+        _timer = Dispatcher.CreateTimer();
+        _timer.Interval = TimeSpan.FromSeconds(4);
+        _timer.Tick += async (_, _) => await Load();
+        _timer.Start();
+    }
+
+    async Task Load(bool force = false)
     {
         try
         {
@@ -44,6 +63,13 @@ public partial class DevicesPage : ContentPage
                 .Select(e => DeviceVm.FromRemote(new RfRemoteVm(e)))
                 .ToList();
 
+            // Firma: si nada cambió, no reconstruyas (evita parpadeo en cada tick).
+            var sig = string.Join("|", saved.Select(d => $"d{d.Id}:{d.Name}"))
+                    + "#" + string.Join("|", detectedSensors.Select(v => v.Addr))
+                    + "#" + string.Join("|", detectedRemotes.Select(v => $"{v.Remote!.Proto}:{v.Remote!.SerialHex}:{v.Remote!.Ready}"));
+            if (!force && sig == _sig) return;
+            _sig = sig;
+
             var groups = new List<DeviceGroup>();
             if (savedVms.Count > 0) groups.Add(new DeviceGroup("Guardados", savedVms));
             if (detectedSensors.Count > 0) groups.Add(new DeviceGroup("Sensores detectados (sin guardar)", detectedSensors));
@@ -51,9 +77,9 @@ public partial class DevicesPage : ContentPage
 
             List.ItemsSource = groups;
         }
-        catch (Exception ex)
+        catch
         {
-            await DisplayAlert("Sin conexión", $"No se pudo hablar con el hub.\n{ex.Message}", "OK");
+            // sondeo silencioso: un fallo puntual se reintenta solo en el siguiente tick
         }
         finally
         {
@@ -61,7 +87,7 @@ public partial class DevicesPage : ContentPage
         }
     }
 
-    async void OnRefresh(object? sender, EventArgs e) => await Load();
+    async void OnRefresh(object? sender, EventArgs e) => await Load(force: true);
 
     static DeviceVm? Vm(object? sender) => (sender as BindableObject)?.BindingContext as DeviceVm;
 
@@ -74,7 +100,7 @@ public partial class DevicesPage : ContentPage
         try
         {
             await _hub.AddDeviceAsync(vm.Addr, name.Trim(), vm.SourceCode, vm.Dclass);
-            await Load();
+            await Load(force: true);
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
@@ -82,7 +108,7 @@ public partial class DevicesPage : ContentPage
     async void OnAddRemote(object? sender, EventArgs e)
     {
         if (Vm(sender) is not { IsRemote: true, Remote: { } rm }) return;
-        if (await RemoteAdd.SaveAsync(this, _hub, rm)) await Load();
+        if (await RemoteAdd.SaveAsync(this, _hub, rm)) await Load(force: true);
     }
 
     async void OnManage(object? sender, EventArgs e)
@@ -92,14 +118,14 @@ public partial class DevicesPage : ContentPage
         if (a == "Renombrar")
         {
             var nn = await DisplayPromptAsync("Renombrar sensor", "Nuevo nombre:", initialValue: vm.Name, maxLength: 23);
-            if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameDeviceAsync(vm.SavedId, nn.Trim()); await Load(); }
+            if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameDeviceAsync(vm.SavedId, nn.Trim()); await Load(force: true); }
         }
         else if (a == "Borrar")
         {
             if (await DisplayAlert("Borrar sensor", $"¿Borrar \"{vm.Name}\"?", "Borrar", "Cancelar"))
             {
                 await _hub.DeleteDeviceAsync(vm.SavedId);
-                await Load();
+                await Load(force: true);
             }
         }
     }
