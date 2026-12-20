@@ -43,6 +43,22 @@ public class HubClient
     public async Task<List<RfDto>> GetRfAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RfDto>>($"{Base}/api/rf", J, ct) ?? new();
 
+    // ---- Reglas (automatizaciones) ----
+    public async Task<List<RuleDto>> GetRulesAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<RuleDto>>($"{Base}/api/rules", J, ct) ?? new();
+
+    public async Task<string> SetRuleActiveAsync(int id, bool on, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/rules/active?id={id}&activa={(on ? 1 : 0)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> ReleaseRuleAsync(int id, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/rules/release?id={id}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
