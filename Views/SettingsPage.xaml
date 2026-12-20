@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Ajustes">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Label Text="Hub" FontSize="18" FontAttributes="Bold" />
+            <Label Text="URL base del hub. Ej.: http://192.168.3.158:81 (API en :81; cuando pase a headless será :80)."
+                   FontSize="13" TextColor="Gray" />
+
+            <Entry x:Name="UrlEntry" Placeholder="http://ip:81" Keyboard="Url" />
+
+            <HorizontalStackLayout Spacing="10">
+                <Button Text="Guardar" Clicked="OnSave" />
+                <Button Text="Probar" Clicked="OnTest" />
+            </HorizontalStackLayout>
+
+            <Label x:Name="Result" FontSize="13" TextColor="Gray" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
