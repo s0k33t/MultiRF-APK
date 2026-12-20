@@ -9,6 +9,8 @@ public partial class AddPage : ContentPage
     readonly HubClient _hub;
     List<long> _bandHz = new();   // hz de cada opcion del BandPicker (radio 433)
     bool _settingBand;            // evita disparar el POST durante el set inicial
+    IDispatcherTimer? _timer;     // sondeo en vivo de la lista de detectados
+    string _sig = "";             // firma de la ultima lista, para no reconstruir sin cambios
 
     public AddPage(HubClient hub)
     {
@@ -20,7 +22,24 @@ public partial class AddPage : ContentPage
     {
         base.OnAppearing();
         await LoadRadios();
-        await Load();
+        await Load(force: true);
+        StartPolling();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _timer?.Stop();
+        _timer = null;
+    }
+
+    void StartPolling()
+    {
+        _timer?.Stop();
+        _timer = Dispatcher.CreateTimer();
+        _timer.Interval = TimeSpan.FromSeconds(3);
+        _timer.Tick += async (_, _) => await Load();
+        _timer.Start();
     }
 
     async Task LoadRadios()
@@ -42,21 +61,24 @@ public partial class AddPage : ContentPage
         catch { /* si no hay radios, el selector queda vacio; la lista sigue funcionando */ }
     }
 
-    async Task Load()
+    async Task Load(bool force = false)
     {
         try
         {
             var list = await _hub.GetRfRemotesAsync();
+            var sig = string.Join("|", list.Select(d => $"{d.Proto}:{d.Serial}:{d.Ready}"));
+            if (!force && sig == _sig) return;   // nada nuevo -> no reconstruir (evita parpadeo)
+            _sig = sig;
             List.ItemsSource = list.Select(d => new RfRemoteVm(d)).ToList();
         }
-        catch (Exception ex)
+        catch
         {
-            await DisplayAlert("Sin conexión", $"No se pudo hablar con el hub.\n{ex.Message}", "OK");
+            // en el sondeo silencioso no molestamos con alertas; un fallo puntual se reintenta solo
         }
         finally { Refresh.IsRefreshing = false; }
     }
 
-    async void OnRefresh(object? sender, EventArgs e) => await Load();
+    async void OnRefresh(object? sender, EventArgs e) => await Load(force: true);
 
     async void OnBandChanged(object? sender, EventArgs e)
     {
@@ -66,7 +88,7 @@ public partial class AddPage : ContentPage
         try
         {
             await _hub.SetRxBandAsync(_bandHz[i]);
-            await Load();   // la lista se repuebla con lo que llegue en la banda nueva
+            await Load(force: true);   // la lista se repuebla con lo que llegue en la banda nueva
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
@@ -77,7 +99,7 @@ public partial class AddPage : ContentPage
     {
         if (!await DisplayAlert("Limpiar detectados", "¿Vaciar la lista de mandos detectados?", "Vaciar", "Cancelar"))
             return;
-        try { await _hub.ClearRfRemotesAsync(); await Load(); }
+        try { await _hub.ClearRfRemotesAsync(); await Load(force: true); }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
 
