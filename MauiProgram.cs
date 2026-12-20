@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
+using MultiRfApp.Services;
+using MultiRfApp.Views;
 
 namespace MultiRfApp;
 
@@ -14,6 +16,12 @@ public static class MauiProgram
 				fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
 				fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
 			});
+
+		// Servicios
+		builder.Services.AddSingleton<HubClient>();
+
+		// Paginas con dependencias (las demas son parameterless y las crea el Shell)
+		builder.Services.AddTransient<RemotesPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
