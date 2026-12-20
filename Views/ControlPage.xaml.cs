@@ -7,8 +7,7 @@ namespace MultiRfApp.Views;
 /// <summary>
 /// Control diario de un mando. DOS cosas distintas:
 ///   - El LAYOUT del pad lo decide kind/proto (como renderControl de la web):
-///       kind 0 -> Subir/Stop/Bajar · kind 1 -> un boton · kind 2/3/4 -> posicion (+orientacion)
-///       · si no 1/2/3/4 y proto Ditec(3)/Gol4(10) -> Boton 1 / Boton 2
+///       kind 0 -> Subir/Stop/Bajar · kind 1 -> un boton (pulso; Ditec/Gol4 tambien) · kind 2/3/4 -> posicion (+orientacion)
 ///   - El COMANDO que acepta el cover lo dicen sus CAPS: un cover con 'abrir' usa
 ///     abrir/parar/cerrar; uno de 'pulso' (p.ej. BFT 1 boton) usa 'pulsar'.
 /// Envio por /api/covers/cmd con el uid. Sliders -> posicion/orientar (valor = % cerrada = 100 - % abierta).
@@ -19,8 +18,6 @@ namespace MultiRfApp.Views;
 [QueryProperty(nameof(ProtoStr), "proto")]
 public partial class ControlPage : ContentPage
 {
-    const int DITEC = 3, GOL4 = 10;
-
     readonly HubClient _hub;
     int _remoteId, _kind, _proto;
     long _coverUid;
@@ -86,11 +83,6 @@ public partial class ControlPage : ContentPage
         else if (_kind == 1)
         {
             Pad.Children.Add(MakeButton("Pulsar", "#1565C0", openCmd));
-        }
-        else if (_proto == DITEC || _proto == GOL4)
-        {
-            Pad.Children.Add(MakeButton("Botón 1", "#1565C0", "abrir"));
-            Pad.Children.Add(MakeButton("Botón 2", "#1565C0", "cerrar"));
         }
         else
         {
