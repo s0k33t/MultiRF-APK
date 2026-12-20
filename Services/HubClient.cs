@@ -179,6 +179,18 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Clonado on-demand (captura RF; bloquea hasta 't' s -> cliente con timeout largo) ----
+    readonly HttpClient _cap = new() { Timeout = TimeSpan.FromSeconds(40) };
+
+    public async Task<CloneResult?> CloneAsync(string protoKey, int t, CancellationToken ct = default)
+        => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/clone?proto={Uri.EscapeDataString(protoKey)}&t={t}", J, ct);
+
+    public async Task<CloneResult?> IoCloneAsync(int t, CancellationToken ct = default)
+        => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/ioclone?t={t}", J, ct);
+
+    public async Task<CloneResult?> IoCounterAsync(int t, CancellationToken ct = default)
+        => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/iocounter?t={t}", J, ct);
+
     // ---- Radios (banda RX) ----
     public async Task<List<RadioDto>> GetRadiosAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RadioDto>>($"{Base}/api/radios", J, ct) ?? new();
