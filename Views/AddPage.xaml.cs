@@ -7,6 +7,8 @@ namespace MultiRfApp.Views;
 public partial class AddPage : ContentPage
 {
     readonly HubClient _hub;
+    List<long> _bandHz = new();   // hz de cada opcion del BandPicker (radio 433)
+    bool _settingBand;            // evita disparar el POST durante el set inicial
 
     public AddPage(HubClient hub)
     {
@@ -17,7 +19,27 @@ public partial class AddPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await LoadRadios();
         await Load();
+    }
+
+    async Task LoadRadios()
+    {
+        try
+        {
+            var radios = await _hub.GetRadiosAsync();
+            var r433 = radios.FirstOrDefault(r => r.Id == 0);
+            if (r433?.Bands is { Count: > 0 } bands)
+            {
+                _settingBand = true;
+                _bandHz = bands.Select(b => b.Hz).ToList();
+                BandPicker.ItemsSource = bands.Select(b => b.Label).ToList();
+                var idx = _bandHz.IndexOf(r433.Sel);
+                BandPicker.SelectedIndex = idx >= 0 ? idx : 0;
+                _settingBand = false;
+            }
+        }
+        catch { /* si no hay radios, el selector queda vacio; la lista sigue funcionando */ }
     }
 
     async Task Load()
@@ -35,6 +57,19 @@ public partial class AddPage : ContentPage
     }
 
     async void OnRefresh(object? sender, EventArgs e) => await Load();
+
+    async void OnBandChanged(object? sender, EventArgs e)
+    {
+        if (_settingBand) return;
+        var i = BandPicker.SelectedIndex;
+        if (i < 0 || i >= _bandHz.Count) return;
+        try
+        {
+            await _hub.SetRxBandAsync(_bandHz[i]);
+            await Load();   // la lista se repuebla con lo que llegue en la banda nueva
+        }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
 
     async void OnManual(object? sender, EventArgs e) => await Shell.Current.GoToAsync("addmanual");
 
