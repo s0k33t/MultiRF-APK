@@ -27,6 +27,18 @@
     <Color x:Key="Gray900">#212121</Color>
     <Color x:Key="Gray950">#141414</Color>
 
+    <!-- Paleta de la app (tema claro, ligero y legible) -->
+    <Color x:Key="AppPageBg">#F2F4F7</Color>
+    <Color x:Key="AppCardBg">#FFFFFF</Color>
+    <Color x:Key="AppCardBorder">#E3E7EC</Color>
+    <Color x:Key="AppRowBg">#EEF1F5</Color>
+    <Color x:Key="AppText">#1F2430</Color>
+    <Color x:Key="AppMuted">#6B7280</Color>
+    <Color x:Key="AppAccent">#2563EB</Color>
+    <Color x:Key="AppSecondary">#E5E7EB</Color>
+    <Color x:Key="AppDanger">#DC2626</Color>
+    <Color x:Key="AppWarn">#B45309</Color>
+
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
