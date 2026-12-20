@@ -5,35 +5,46 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     Title="Automatizaciones">
 
-    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
-        <CollectionView x:Name="List" Margin="12">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Sin automatizaciones" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="No tienes ninguna regla guardada. Desliza hacia abajo para refrescar."
-                           FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                            StrokeShape="RoundRectangle 12">
-                        <VerticalStackLayout Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <VerticalStackLayout>
-                                    <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
-                                    <Label Text="{Binding Subtitle}" FontSize="12" TextColor="#9CA3AF" />
-                                </VerticalStackLayout>
-                                <Switch Grid.Column="1" VerticalOptions="Center"
-                                        IsToggled="{Binding IsActive, Mode=OneTime}" Toggled="OnToggle" />
-                            </Grid>
-                            <Button Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
-                                    Clicked="OnRelease" BackgroundColor="#B45309" TextColor="White" />
-                        </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+    <Grid>
+        <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
+            <CollectionView x:Name="List" Margin="12">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                        <Label Text="Sin automatizaciones" FontSize="18" HorizontalOptions="Center" />
+                        <Label Text="Crea una regla con el botón + de abajo a la derecha."
+                               FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                                StrokeShape="RoundRectangle 12">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnEdit" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout>
+                                        <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
+                                        <Label Text="{Binding Subtitle}" FontSize="12" TextColor="#9CA3AF" />
+                                    </VerticalStackLayout>
+                                    <Switch Grid.Column="1" VerticalOptions="Center"
+                                            IsToggled="{Binding IsActive, Mode=OneTime}" Toggled="OnToggle" />
+                                </Grid>
+                                <Button Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
+                                        Clicked="OnRelease" BackgroundColor="#B45309" TextColor="White" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- FAB crear regla -->
+        <Button Text="+" Clicked="OnAdd"
+                HorizontalOptions="End" VerticalOptions="End" Margin="0,0,20,20"
+                WidthRequest="58" HeightRequest="58" CornerRadius="29"
+                FontSize="26" BackgroundColor="#2563EB" TextColor="White" />
+    </Grid>
 
 </ContentPage>
