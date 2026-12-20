@@ -3,7 +3,6 @@ namespace MultiRfApp.Views;
 /* Stubs navegables en C# puro (sin XAML) para tener el esqueleto completo cuanto antes.
  * Se iran rellenando pantalla a pantalla. Cada una dice su endpoint de la API. */
 
-public class DevicesPage : ContentPage { public DevicesPage() { Title = "Dispositivos"; Content = Stub.Body("Dispositivos", "GET /api/devices · /api/ble · /api/rf"); } }
 public class RulesPage : ContentPage { public RulesPage() { Title = "Automatizaciones"; Content = Stub.Body("Automatizaciones", "GET /api/rules"); } }
 public class AddPage : ContentPage { public AddPage() { Title = "Añadir mando"; Content = Stub.Body("Añadir mando", "GET /api/rfremotes · GET /api/new_serial · POST /api/remotes"); } }
 public class GroupsPage : ContentPage { public GroupsPage() { Title = "Grupos"; Content = Stub.Body("Grupos", "GET /api/groups"); } }
