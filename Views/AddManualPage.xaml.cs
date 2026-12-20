@@ -7,29 +7,43 @@ namespace MultiRfApp.Views;
 public partial class AddManualPage : ContentPage
 {
     readonly HubClient _hub;
+    List<int> _kindVals = new();   // valores de kind permitidos para el proto actual (paralelo al picker)
 
     public AddManualPage(HubClient hub)
     {
         InitializeComponent();
         _hub = hub;
 
-        ProtoPicker.ItemsSource = ProtoNames.All.ToList();
-        KindPicker.ItemsSource = Kinds.Labels.ToList();
+        ProtoPicker.ItemsSource = ProtoNames.All.ToList();   // índice == número de proto (0..12)
         BtnPicker.ItemsSource = new List<string> { "B1", "B2" };
+        BtnPicker.SelectedIndex = 0;
 
-        ProtoPicker.SelectedIndex = 0;   // RTS
-        KindPicker.SelectedIndex = 0;    // genérico
-        BtnPicker.SelectedIndex = 0;     // B1
-        ApplyProtoExtras();
+        ProtoPicker.SelectedIndex = 0;   // RTS -> dispara OnProtoChanged -> rellena kinds
+        ApplyProto();
     }
 
     int Proto => ProtoPicker.SelectedIndex < 0 ? 0 : ProtoPicker.SelectedIndex;
-    int Kind => KindPicker.SelectedIndex < 0 ? 0 : KindPicker.SelectedIndex;
 
-    void OnProtoChanged(object? sender, EventArgs e) => ApplyProtoExtras();
-
-    void ApplyProtoExtras()
+    int Kind
     {
+        get
+        {
+            var i = KindPicker.SelectedIndex;
+            return (i >= 0 && i < _kindVals.Count) ? _kindVals[i] : 0;
+        }
+    }
+
+    void OnProtoChanged(object? sender, EventArgs e) => ApplyProto();
+
+    // Rellena el picker de tipo SOLO con los kinds válidos del proto elegido, y muestra/oculta
+    // los extras (botón en V2, seed en BFT). Evita asignar kinds que no le pertenecen al proto.
+    void ApplyProto()
+    {
+        var kinds = RemoteTypes.KindsFor(Proto);
+        _kindVals = kinds.Select(k => k.K).ToList();
+        KindPicker.ItemsSource = kinds.Select(k => k.Name).ToList();
+        KindPicker.SelectedIndex = 0;
+
         BtnRow.IsVisible = Proto == ProtoNames.V2;     // V2 guarda el botón
         SeedRow.IsVisible = Proto == ProtoNames.BFT;   // BFT puede llevar seed
     }
