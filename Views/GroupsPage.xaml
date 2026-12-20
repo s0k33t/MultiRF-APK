@@ -3,6 +3,7 @@
     x:Class="MultiRfApp.Views.GroupsPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Grupos">
 
     <Grid>
@@ -12,26 +13,26 @@
                     <VerticalStackLayout Padding="24" VerticalOptions="Center">
                         <Label Text="Sin grupos" FontSize="18" HorizontalOptions="Center" />
                         <Label Text="Crea uno con el botón + y añádele mandos desde su menú (⋯)."
-                               FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                               FontSize="13" TextColor="{StaticResource AppMuted}" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                                StrokeShape="RoundRectangle 12">
+                        <Border Margin="0,4" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                                BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 12">
                             <VerticalStackLayout Spacing="10">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <VerticalStackLayout>
-                                        <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
-                                        <Label Text="{Binding MembersLabel}" FontSize="12" TextColor="#9CA3AF" />
+                                        <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}" />
+                                        <Label Text="{Binding MembersLabel}" FontSize="12" TextColor="{StaticResource AppMuted}" />
                                     </VerticalStackLayout>
                                     <Button Grid.Column="1" Text="⋯" FontSize="20" WidthRequest="44"
-                                            BackgroundColor="Transparent" TextColor="#9CA3AF" Clicked="OnMenu" />
+                                            BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
                                 </Grid>
                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                    <Button Grid.Column="0" Text="▲ Subir" Clicked="OnUp" BackgroundColor="#374151" TextColor="White" />
-                                    <Button Grid.Column="1" Text="■ Stop" Clicked="OnStop" BackgroundColor="#4B5563" TextColor="White" />
-                                    <Button Grid.Column="2" Text="▼ Bajar" Clicked="OnDown" BackgroundColor="#374151" TextColor="White" />
+                                    <Button Grid.Column="0" Text="▲ Subir" Clicked="OnUp" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
+                                    <Button Grid.Column="1" Text="■ Stop" Clicked="OnStop" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
+                                    <Button Grid.Column="2" Text="▼ Bajar" Clicked="OnDown" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
                                 </Grid>
                             </VerticalStackLayout>
                         </Border>
@@ -44,7 +45,7 @@
                 HorizontalOptions="End" VerticalOptions="End" Margin="0,0,20,20"
                 WidthRequest="58" HeightRequest="58" CornerRadius="29"
                 FontSize="26" FontAttributes="Bold"
-                BackgroundColor="#2563EB" TextColor="White" />
+                BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
     </Grid>
 
 </ContentPage>
