@@ -5,9 +5,11 @@ namespace MultiRfApp.Views;
 
 /// <summary>
 /// Control diario de un mando. Recibe id+name por query (desde Mandos). Resuelve su cover
-/// (GET /api/covers -> el que tiene id == remote.id) y manda abrir/parar/cerrar por
-/// /api/covers/cmd. La programación/combos NO van aquí (por diseño, /tx local, no en el
-/// canal de cliente). Posición/orientación: pendiente para kinds con esas caps.
+/// (GET /api/covers -> el que tiene id == remote.id) y construye el pad SEGUN SUS CAPS:
+///   - "pulso"  -> un solo boton Pulsar (cmd=pulsar)
+///   - "abrir"  -> Subir / Stop / Bajar (abrir/parar/cerrar)
+///   - "pos_cmd"/"tilt_cmd" -> sliders de posicion/orientacion (pendiente)
+/// Todo por /api/covers/cmd. La programacion/combos NO van aqui (por diseño, /tx local).
 /// </summary>
 [QueryProperty(nameof(RemoteIdStr), "id")]
 [QueryProperty(nameof(RemoteName), "name")]
@@ -35,7 +37,7 @@ public partial class ControlPage : ContentPage
 
     async Task LoadCover()
     {
-        SetButtons(false);
+        Pad.Children.Clear();
         try
         {
             var covers = await _hub.GetCoversAsync();
@@ -48,8 +50,8 @@ public partial class ControlPage : ContentPage
             }
             _isCover = true;
             _coverUid = c.Uid;
-            Status.Text = $"Listo · caps: {c.Caps}";
-            SetButtons(true);
+            Status.Text = $"caps: {c.Caps}";
+            BuildPad(c.Caps ?? "");
         }
         catch (Exception ex)
         {
@@ -57,11 +59,39 @@ public partial class ControlPage : ContentPage
         }
     }
 
-    void SetButtons(bool on)
+    void BuildPad(string caps)
     {
-        BtnUp.IsEnabled = on;
-        BtnStop.IsEnabled = on;
-        BtnDown.IsEnabled = on;
+        Pad.Children.Clear();
+
+        bool pulso = caps.Contains("pulso");
+        bool abrir = caps.Contains("abrir");
+
+        if (pulso && !abrir)
+        {
+            Pad.Children.Add(MakeButton("● Pulsar", "#1565C0", "pulsar"));
+        }
+        else
+        {
+            Pad.Children.Add(MakeButton("▲ Subir", "#2E7D32", "abrir"));
+            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
+            Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
+        }
+
+        // pos_cmd / tilt_cmd -> sliders de posicion/orientacion: proxima iteracion.
+    }
+
+    Button MakeButton(string text, string colorHex, string cmd)
+    {
+        var b = new Button
+        {
+            Text = text,
+            HeightRequest = 72,
+            FontSize = 20,
+            TextColor = Colors.White,
+            BackgroundColor = Color.FromArgb(colorHex)
+        };
+        b.Clicked += async (_, _) => await Send(cmd);
+        return b;
     }
 
     async Task Send(string cmd)
@@ -77,8 +107,4 @@ public partial class ControlPage : ContentPage
             Status.Text = $"Error: {ex.Message}";
         }
     }
-
-    async void OnUp(object? sender, EventArgs e) => await Send("abrir");
-    async void OnStop(object? sender, EventArgs e) => await Send("parar");
-    async void OnDown(object? sender, EventArgs e) => await Send("cerrar");
 }
