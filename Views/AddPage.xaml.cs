@@ -95,7 +95,7 @@ public partial class AddPage : ContentPage
         if (i < 0 || i >= _bandHz.Count) return;
         try
         {
-            await _hub.SetRxBandAsync(_bandHz[i]);
+            await _hub.SetRxBandAsync(_bandHz[i], _bandRadio[i]);
             await Load(force: true);   // la lista se repuebla con lo que llegue en la banda nueva
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
