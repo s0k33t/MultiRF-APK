@@ -123,6 +123,7 @@ public static class CloneBrands
         new(5,  "came",      "Came",                       "Código fijo"),
         new(6,  "aok",       "AOK",                        "Código fijo"),
         new(7,  "cherubini", "Cherubini",                  "Rolling"),
+        new(8,  "bft",       "BFT Mitto",                  "PROG + botón · 2 pasos"),
         new(9,  "io",        "Somfy io (868)",             "PROG 868 · 2 pasos"),
     };
 }
