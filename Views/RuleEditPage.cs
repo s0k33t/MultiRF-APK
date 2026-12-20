@@ -628,7 +628,7 @@ public class RuleEditPage : ContentPage
         tp.PropertyChanged += (s, e) =>
         {
             if (_building) return;
-            if (e.PropertyName == TimePicker.TimeProperty.PropertyName) onChanged((int)tp.Time.TotalMinutes);
+            if (e.PropertyName == TimePicker.TimeProperty.PropertyName) onChanged((int)tp.Time.GetValueOrDefault().TotalMinutes);
         };
         return tp;
     }
