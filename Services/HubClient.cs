@@ -125,6 +125,38 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Alta de mandos (clonado pasivo + manual) ----
+    public async Task<List<RfRemoteDto>> GetRfRemotesAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<RfRemoteDto>>($"{Base}/api/rfremotes", J, ct) ?? new();
+
+    public async Task<string> ClearRfRemotesAsync(CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/rfremotes/clear", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    /// <summary>GET /api/new_serial?proto= -> serial hex sugerido (null si falla).</summary>
+    public async Task<string?> SuggestSerialAsync(int proto, CancellationToken ct = default)
+    {
+        var r = await _http.GetFromJsonAsync<NewSerialDto>($"{Base}/api/new_serial?proto={proto}", J, ct);
+        return r?.Serial;
+    }
+
+    /// <summary>POST /api/remotes. serial en hex. rolling/btn/variant/seed solo si aplican.</summary>
+    public async Task<string> AddRemoteAsync(string name, int proto, int kind, string serialHex,
+        long? rolling = null, int? btn = null, int? variant = null, string? seedHex = null,
+        CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/remotes?name={Uri.EscapeDataString(name)}&proto={proto}&kind={kind}" +
+                  $"&serial={Uri.EscapeDataString(serialHex)}";
+        if (rolling.HasValue) url += $"&rolling={rolling.Value}";
+        if (btn.HasValue) url += $"&btn={btn.Value}";
+        if (variant.HasValue) url += $"&variant={variant.Value}";
+        if (!string.IsNullOrEmpty(seedHex)) url += $"&seed={Uri.EscapeDataString(seedHex)}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
