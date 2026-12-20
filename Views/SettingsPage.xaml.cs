@@ -13,6 +13,7 @@ public partial class SettingsPage : ContentPage
 {
     readonly HubClient _hub;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    IDispatcherTimer? _diag;   // sondeo del RSSI mientras la pantalla está visible
 
     public SettingsPage(HubClient hub)
     {
@@ -26,6 +27,43 @@ public partial class SettingsPage : ContentPage
         base.OnAppearing();
         await LoadTime();
         await LoadFreqcal();
+
+        _diag?.Stop();
+        _diag = Dispatcher.CreateTimer();
+        _diag.Interval = TimeSpan.FromMilliseconds(1500);
+        _diag.Tick += async (_, _) => await RefreshDiag();
+        _diag.Start();
+        await RefreshDiag();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _diag?.Stop();
+        _diag = null;
+    }
+
+    async Task RefreshDiag()
+    {
+        try
+        {
+            var d = await _hub.GetRssiAsync();
+            DiagBox.Children.Clear();
+            foreach (var r in d?.Radios ?? new())
+            {
+                var col = new VerticalStackLayout { Spacing = 2 };
+                col.Add(new Label
+                {
+                    Text = r.Rx ? $"{r.Label}: {r.Rssi} dBm" : $"{r.Label}: sin RX",
+                    FontSize = 13,
+                    TextColor = Color.FromArgb("#1F2430"),
+                });
+                double p = Math.Clamp((r.Rssi + 110) / 80.0, 0, 1);   // -110 dBm (suelo) .. -30 dBm (fuerte)
+                col.Add(new ProgressBar { Progress = p, ProgressColor = Color.FromArgb("#2563EB") });
+                DiagBox.Children.Add(col);
+            }
+        }
+        catch { /* sondeo silencioso */ }
     }
 
     // ---- Hub URL ----
