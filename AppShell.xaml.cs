@@ -1,9 +1,12 @@
+using System.Linq;
 using MultiRfApp.Views;
 
 namespace MultiRfApp;
 
 public partial class AppShell : Shell
 {
+    bool _navigating;
+
     public AppShell()
     {
         InitializeComponent();
@@ -27,7 +30,22 @@ public partial class AppShell : Shell
 
     async Task Open(string route)
     {
-        FlyoutIsPresented = false;   // cierra el hamburguesa al entrar
-        await GoToAsync(route);
+        if (_navigating) return;      // doble toque rapido
+        _navigating = true;
+        try
+        {
+            FlyoutIsPresented = false;    // cierra el hamburguesa al entrar
+
+            // Si ya estas en esa pantalla, no la reabras (evita 3 "Ajustes" apilados).
+            var last = CurrentState.Location?.OriginalString?.TrimEnd('/').Split('/').LastOrDefault();
+            if (last == route) return;
+
+            // Si venias de otra pantalla del menu, vuelve a la raiz del tab antes de apilar la nueva.
+            while (Navigation.NavigationStack.Count > 1)
+                await GoToAsync("..");
+
+            await GoToAsync(route);
+        }
+        finally { _navigating = false; }
     }
 }
