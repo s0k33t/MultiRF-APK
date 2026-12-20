@@ -92,6 +92,33 @@ public record NewSerialDto(string Serial);
 public record RadioDto(int Id, string Label, long Sel, List<RadioBandDto> Bands);
 public record RadioBandDto(long Hz, string Label, string? Note);
 
+/// <summary>Respuesta de /clone, /ioclone, /iocounter (captura on-demand).</summary>
+public record CloneResult(
+    bool Ok, string? Err, int Proto, string? Serial, long Rolling, int Kind,
+    int Button, int Variant, string? Seed, int Seq, string? Key);
+
+/// <summary>Marca clonable (= CLONE_BRANDS de la web). Proto = enum del firmware; Key = ?proto=.</summary>
+public record CloneBrand(int Proto, string Key, string Label, string Note);
+
+public static class CloneBrands
+{
+    public static readonly CloneBrand[] All =
+    {
+        new(3,  "ditec",     "Ditec ZEN..C / Tecnics",     "Código fijo"),
+        new(10, "gol4",      "Ditec ZEN (ZEN1/ZEN2/ZEN4)", "Rolling"),
+        new(11, "hcs101",    "Eurotronic (Otello)",        "Rolling"),
+        new(12, "mik",       "Eurotronic (MIK)",           "Código fijo"),
+        new(0,  "rts",       "Somfy RTS",                  "Rolling · 433.42"),
+        new(1,  "flors",     "Nice FloR-S",                "Rolling"),
+        new(2,  "enjoy",     "Enjoy / Wistar",             "Rolling"),
+        new(4,  "v2",        "V2 / Phoenix (Able)",        "Rolling · 1 botón"),
+        new(5,  "came",      "Came",                       "Código fijo"),
+        new(6,  "aok",       "AOK",                        "Código fijo"),
+        new(7,  "cherubini", "Cherubini",                  "Rolling"),
+        new(9,  "io",        "Somfy io (868)",             "PROG 868 · 2 pasos"),
+    };
+}
+
 /// <summary>GET /api/rules -> lista. Solo los escalares para la lista; trig/cond/then/else
 /// (internos de la regla) se ignoran aqui (son del editor, pendiente).</summary>
 public record RuleDto(
