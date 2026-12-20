@@ -20,6 +20,18 @@ public class HubClient
     public async Task<List<RemoteDto>> GetRemotesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RemoteDto>>($"{Base}/api/remotes", J, ct) ?? new();
 
+    public async Task<string> RenameRemoteAsync(int id, string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/remotes/rename?id={id}&name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> DeleteRemoteAsync(int id, CancellationToken ct = default)
+    {
+        using var resp = await _http.DeleteAsync($"{Base}/api/remotes?id={id}", ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Covers (control) ----
     public async Task<CoversResponse?> GetCoversAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<CoversResponse>($"{Base}/api/covers", J, ct);
