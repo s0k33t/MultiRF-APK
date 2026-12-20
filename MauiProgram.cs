@@ -31,6 +31,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<VarsPage>();
 		builder.Services.AddTransient<AddPage>();
 		builder.Services.AddTransient<AddManualPage>();
+		builder.Services.AddTransient<CapturePage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
