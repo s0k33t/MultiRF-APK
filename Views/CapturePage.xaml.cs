@@ -13,6 +13,7 @@ public partial class CapturePage : ContentPage
     int _proto;
     string _protoKey = "";
     bool _ran;
+    List<int> _kindVals = new();   // kinds válidos del proto clonado (paralelo al picker)
 
     CloneResult? _res;        // resultado /clone (433)
     string? _ioSerial;        // io: serial capturado
@@ -26,7 +27,6 @@ public partial class CapturePage : ContentPage
     {
         InitializeComponent();
         _hub = hub;
-        KindPicker.ItemsSource = Kinds.Labels.ToList();
     }
 
     protected override async void OnAppearing()
@@ -51,7 +51,7 @@ public partial class CapturePage : ContentPage
         Status.Text = s;
         Spin.IsRunning = false; Spin.IsVisible = false;
         KindRow.IsVisible = showKind;
-        if (showKind) KindPicker.SelectedIndex = (kindDefault >= 0 && kindDefault < Kinds.All.Length) ? kindDefault : 0;
+        if (showKind) { var ix = _kindVals.IndexOf(kindDefault); KindPicker.SelectedIndex = ix >= 0 ? ix : 0; }
         Form.IsVisible = true; Actions.IsVisible = false;
     }
 
@@ -61,7 +61,14 @@ public partial class CapturePage : ContentPage
         try
         {
             var r = await _hub.CloneAsync(_protoKey, 15);
-            if (r is { Ok: true }) { _res = r; SetForm($"Capturado: #{r.Serial}", true, r.Kind); }
+            if (r is { Ok: true })
+            {
+                _res = r;
+                var kinds = RemoteTypes.KindsFor(r.Proto);   // solo los kinds válidos de este proto
+                _kindVals = kinds.Select(k => k.K).ToList();
+                KindPicker.ItemsSource = kinds.Select(k => k.Name).ToList();
+                SetForm($"Capturado: #{r.Serial}", true, r.Kind);
+            }
             else SetFail(r?.Err ?? "Sin captura. Pulsa el mando dentro de la ventana.");
         }
         catch (Exception ex) { SetFail("Error: " + ex.Message); }
@@ -124,7 +131,8 @@ public partial class CapturePage : ContentPage
             }
             else if (_res is { } r)
             {
-                int kind = KindPicker.SelectedIndex >= 0 ? KindPicker.SelectedIndex : 0;
+                int kind = (KindPicker.SelectedIndex >= 0 && KindPicker.SelectedIndex < _kindVals.Count)
+                    ? _kindVals[KindPicker.SelectedIndex] : r.Kind;
                 // Rolling salvo protos de código FIJO (Ditec, Came, AOK). Botón solo en V2.
                 long? rolling = (r.Proto == ProtoNames.DITEC || r.Proto == ProtoNames.CAME || r.Proto == ProtoNames.AOK)
                     ? (long?)null : r.Rolling;
