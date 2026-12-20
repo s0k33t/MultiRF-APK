@@ -26,6 +26,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddTransient<DevicesPage>();
 		builder.Services.AddTransient<RulesPage>();
+		builder.Services.AddTransient<RuleEditPage>();
 		builder.Services.AddTransient<GroupsPage>();
 		builder.Services.AddTransient<GroupMembersPage>();
 		builder.Services.AddTransient<VarsPage>();
