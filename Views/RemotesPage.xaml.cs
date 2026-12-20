@@ -1,3 +1,4 @@
+using System.Linq;
 using MultiRfApp.Models;
 using MultiRfApp.Services;
 
@@ -44,6 +45,27 @@ public partial class RemotesPage : ContentPage
         {
             if (sender is CollectionView cv) cv.SelectedItem = null;   // permite re-tocar el mismo
             await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
+        }
+    }
+
+    async void OnMenu(object? sender, EventArgs e)
+    {
+        if ((sender as BindableObject)?.BindingContext is not RemoteVm vm) return;
+        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Renombrar", "Borrar");
+        if (a == "Renombrar")
+        {
+            var nn = await DisplayPromptAsync("Renombrar mando", "Nuevo nombre:", initialValue: vm.Name, maxLength: 23);
+            if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameRemoteAsync(vm.Id, nn.Trim()); await Load(); }
+        }
+        else if (a == "Borrar")
+        {
+            if (await DisplayAlert("Borrar mando",
+                    $"¿Borrar \"{vm.Name}\"? Solo lo quita del hub; no desenrola el mando del motor.",
+                    "Borrar", "Cancelar"))
+            {
+                await _hub.DeleteRemoteAsync(vm.Id);
+                await Load();
+            }
         }
     }
 }
