@@ -8,9 +8,20 @@ public partial class AppShell : Shell
     {
         InitializeComponent();
 
-        // Sub-vistas (navegacion push, fuera de tabs/flyout): mismas jerarquias que la web.
+        // Sub-vistas con navegacion push (apilan sobre el tab actual: flecha de volver + back Android).
         Routing.RegisterRoute("control", typeof(ControlPage));    // tocar un mando -> control
         Routing.RegisterRoute("ruleedit", typeof(RuleEditPage));  // Automatizaciones -> editor
         Routing.RegisterRoute("freq", typeof(FreqPage));          // Ajustes -> frecuencia
+
+        // Items del menu hamburguesa (antes eran FlyoutItem = raices; ahora son push).
+        Routing.RegisterRoute("add", typeof(AddPage));
+        Routing.RegisterRoute("groups", typeof(GroupsPage));
+        Routing.RegisterRoute("vars", typeof(VarsPage));
+        Routing.RegisterRoute("settings", typeof(SettingsPage));
     }
+
+    async void OnMenuAdd(object? sender, EventArgs e) => await GoToAsync("add");
+    async void OnMenuGroups(object? sender, EventArgs e) => await GoToAsync("groups");
+    async void OnMenuVars(object? sender, EventArgs e) => await GoToAsync("vars");
+    async void OnMenuSettings(object? sender, EventArgs e) => await GoToAsync("settings");
 }
