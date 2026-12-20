@@ -9,8 +9,6 @@ public partial class DevicesPage : ContentPage
     readonly HubClient _hub;
     IDispatcherTimer? _timer;   // sondeo en vivo (sensores + mandos detectados)
     string _sig = "";           // firma de la última lista, para no reconstruir sin cambios
-    List<long> _bandHz = new();
-    List<int> _bandRadio = new();
     bool _settingBand;
 
     public DevicesPage(HubClient hub)
@@ -43,43 +41,50 @@ public partial class DevicesPage : ContentPage
         _timer.Start();
     }
 
+    // Un selector por radio (como la web): 433 con sus bandas, 868 con la(s) suya(s).
+    // Preparado para más bandas/radios sin tocar nada: se pinta desde /api/radios.
     async Task LoadRadios()
     {
         try
         {
             var radios = await _hub.GetRadiosAsync();
             _settingBand = true;
-            _bandHz = new();
-            _bandRadio = new();
-            var labels = new List<string>();
-            int selIndex = 0, k = 0;
+            BandBar.Children.Clear();
             foreach (var r in radios)
-                foreach (var b in r.Bands ?? new())
+            {
+                var bands = r.Bands ?? new();
+                if (bands.Count == 0) continue;
+
+                var col = new VerticalStackLayout { Spacing = 2 };
+                col.Add(new Label { Text = r.Label, FontSize = 11, TextColor = Color.FromArgb("#6B7280") });
+
+                var picker = new Picker { TextColor = Color.FromArgb("#1F2430"), MinimumWidthRequest = 130 };
+                var hz = new List<long>();
+                int sel = 0;
+                for (int i = 0; i < bands.Count; i++)
                 {
-                    _bandHz.Add(b.Hz);
-                    _bandRadio.Add(r.Id);
-                    labels.Add(b.Label);
-                    if (r.Id == 0 && b.Hz == r.Sel) selIndex = k;
-                    k++;
+                    picker.Items.Add(bands[i].Label);
+                    hz.Add(bands[i].Hz);
+                    if (bands[i].Hz == r.Sel) sel = i;
                 }
-            BandPicker.ItemsSource = labels;
-            BandPicker.SelectedIndex = labels.Count > 0 ? selIndex : -1;
+                picker.SelectedIndex = sel;
+
+                int radioId = r.Id;
+                picker.SelectedIndexChanged += async (_, _) =>
+                {
+                    if (_settingBand) return;
+                    var idx = picker.SelectedIndex;
+                    if (idx < 0 || idx >= hz.Count) return;
+                    try { await _hub.SetRxBandAsync(hz[idx], radioId); await Load(force: true); }
+                    catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+                };
+
+                col.Add(picker);
+                BandBar.Add(col);
+            }
             _settingBand = false;
         }
-        catch { /* sin radios: el selector queda vacío; la lista sigue */ }
-    }
-
-    async void OnBandChanged(object? sender, EventArgs e)
-    {
-        if (_settingBand) return;
-        var i = BandPicker.SelectedIndex;
-        if (i < 0 || i >= _bandHz.Count) return;
-        try
-        {
-            await _hub.SetRxBandAsync(_bandHz[i], _bandRadio[i]);
-            await Load(force: true);
-        }
-        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+        catch { /* sin radios: la barra queda vacía; la lista sigue */ }
     }
 
     async void OnClear(object? sender, EventArgs e)
