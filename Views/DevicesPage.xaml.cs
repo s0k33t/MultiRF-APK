@@ -27,17 +27,27 @@ public partial class DevicesPage : ContentPage
             var saved = await _hub.GetDevicesAsync();
             var ble = await _hub.GetBleAsync();
             var rf = await _hub.GetRfAsync();
+            var savedRemotes = await _hub.GetRemotesAsync();
+            var rfRemotes = await _hub.GetRfRemotesAsync();
 
             var savedAddrs = saved.Select(d => d.Addr).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var savedRemKeys = savedRemotes.Select(r => $"{r.Proto}:{r.Serial}").ToHashSet();
 
             var savedVms = saved.Select(DeviceVm.FromDevice).ToList();
-            var detected = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
+
+            var detectedSensors = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
                 .Concat(rf.Where(r => !savedAddrs.Contains(r.Addr)).Select(DeviceVm.FromRf))
+                .ToList();
+
+            var detectedRemotes = rfRemotes
+                .Where(e => !savedRemKeys.Contains($"{e.Proto}:{e.Serial}"))
+                .Select(e => DeviceVm.FromRemote(new RfRemoteVm(e)))
                 .ToList();
 
             var groups = new List<DeviceGroup>();
             if (savedVms.Count > 0) groups.Add(new DeviceGroup("Guardados", savedVms));
-            if (detected.Count > 0) groups.Add(new DeviceGroup("Detectados (sin guardar)", detected));
+            if (detectedSensors.Count > 0) groups.Add(new DeviceGroup("Sensores detectados (sin guardar)", detectedSensors));
+            if (detectedRemotes.Count > 0) groups.Add(new DeviceGroup("Mandos detectados (sin guardar)", detectedRemotes));
 
             List.ItemsSource = groups;
         }
@@ -58,7 +68,8 @@ public partial class DevicesPage : ContentPage
     async void OnSave(object? sender, EventArgs e)
     {
         if (Vm(sender) is not { } vm) return;
-        var name = await DisplayPromptAsync("Guardar sensor", "Nombre:", initialValue: vm.Addr, maxLength: 23);
+        // Sin sugerir la dirección: la lectura (addr) se mantiene como identificador; el nombre es aparte.
+        var name = await DisplayPromptAsync("Guardar sensor", "Nombre:", maxLength: 23);
         if (string.IsNullOrWhiteSpace(name)) return;
         try
         {
@@ -66,6 +77,12 @@ public partial class DevicesPage : ContentPage
             await Load();
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
+    async void OnAddRemote(object? sender, EventArgs e)
+    {
+        if (Vm(sender) is not { IsRemote: true, Remote: { } rm }) return;
+        if (await RemoteAdd.SaveAsync(this, _hub, rm)) await Load();
     }
 
     async void OnManage(object? sender, EventArgs e)
