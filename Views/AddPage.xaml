@@ -5,53 +5,31 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     Title="Añadir mando">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Manual" Clicked="OnManual" />
-        <ToolbarItem Text="Limpiar" Clicked="OnClear" />
-    </ContentPage.ToolbarItems>
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
 
-    <Grid RowDefinitions="Auto,*">
+            <Label Text="Clonar un mando" FontSize="18" FontAttributes="Bold" TextColor="White" />
+            <Label Text="Elige la marca y pulsa el mando dentro de la ventana. Para clonar pulsándolo sin elegir marca, usa Dispositivos › Detectados cerca."
+                   FontSize="13" TextColor="#9CA3AF" />
 
-        <HorizontalStackLayout Grid.Row="0" Padding="12,10,12,4" Spacing="10">
-            <Label Text="Banda RX (433):" VerticalOptions="Center" TextColor="#9CA3AF" />
-            <Picker x:Name="BandPicker" SelectedIndexChanged="OnBandChanged" WidthRequest="200" />
-        </HorizontalStackLayout>
-
-        <RefreshView x:Name="Refresh" Grid.Row="1" Refreshing="OnRefresh">
-            <CollectionView x:Name="List" Margin="12,4,12,12">
-                <CollectionView.Header>
-                    <Label Text="Pulsa el botón del mando físico cerca del hub y aparecerá aquí para clonarlo. Si no sale, prueba la otra banda (RTS = 433.42) o usa «Manual»."
-                           FontSize="13" TextColor="#9CA3AF" Margin="2,4,2,10" />
-                </CollectionView.Header>
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                        <Label Text="Nada detectado" FontSize="18" HorizontalOptions="Center" />
-                        <Label Text="Pulsa un mando cerca del hub (en la banda correcta) y desliza para refrescar."
-                               FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-                    </VerticalStackLayout>
-                </CollectionView.EmptyView>
+            <CollectionView x:Name="Brands" SelectionMode="Single" SelectionChanged="OnBrand">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
                                 StrokeShape="RoundRectangle 12">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <VerticalStackLayout VerticalOptions="Center">
-                                    <Label Text="{Binding Title}" FontSize="16" TextColor="White" />
-                                    <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End" WidthRequest="130">
-                                    <Button Text="Añadir" Clicked="OnAdd" IsVisible="{Binding Ready}"
-                                            BackgroundColor="#2563EB" TextColor="White" />
-                                    <Label Text="{Binding Hint}" IsVisible="{Binding NotReady}" FontSize="11"
-                                           TextColor="#F59E0B" HorizontalTextAlignment="End" />
-                                </VerticalStackLayout>
-                            </Grid>
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Label}" FontSize="16" TextColor="White" />
+                                <Label Text="{Binding Note}" FontSize="12" TextColor="#9CA3AF" />
+                            </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-        </RefreshView>
 
-    </Grid>
+            <Button Text="Alta manual (crear mando nuevo)" Clicked="OnManual"
+                    BackgroundColor="#374151" TextColor="White" Margin="0,8,0,0" />
+
+        </VerticalStackLayout>
+    </ScrollView>
 
 </ContentPage>
