@@ -59,6 +59,72 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Grupos ----
+    public async Task<List<GroupDto>> GetGroupsAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<GroupDto>>($"{Base}/api/groups", J, ct) ?? new();
+
+    public async Task<string> CreateGroupAsync(string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/groups?name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> RenameGroupAsync(int id, string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/groups/rename?id={id}&name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> DeleteGroupAsync(int id, CancellationToken ct = default)
+    {
+        using var resp = await _http.DeleteAsync($"{Base}/api/groups?id={id}", ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> SetGroupMembersAsync(int id, IEnumerable<int> memberIds, CancellationToken ct = default)
+    {
+        var csv = string.Join(",", memberIds);
+        using var resp = await _http.PostAsync($"{Base}/api/groups/members?id={id}&members={csv}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    /// <summary>POST /api/groups/tx?id=&cmd= (up|stop|down). Emite el cmd a todos los miembros.</summary>
+    public async Task<string> GroupTxAsync(int id, string cmd, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/groups/tx?id={id}&cmd={Uri.EscapeDataString(cmd)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    // ---- Variables ----
+    public async Task<List<VarDto>> GetVarsAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<VarDto>>($"{Base}/api/vars", J, ct) ?? new();
+
+    public async Task<string> CreateVarAsync(string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/vars?name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> RenameVarAsync(int id, string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/vars/rename?id={id}&name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> DeleteVarAsync(int id, CancellationToken ct = default)
+    {
+        using var resp = await _http.DeleteAsync($"{Base}/api/vars?id={id}", ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    /// <summary>POST /api/vars/value?id=&value= (float; bool usa 0/1). Cultura invariante.</summary>
+    public async Task<string> SetVarValueAsync(int id, double value, CancellationToken ct = default)
+    {
+        var v = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        using var resp = await _http.PostAsync($"{Base}/api/vars/value?id={id}&value={v}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
