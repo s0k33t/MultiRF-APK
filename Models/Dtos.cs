@@ -224,6 +224,7 @@ public class RemoteVm
     public int Kind { get; }
     public int Proto { get; }
     public string ProtoName { get; }
+    public Color BadgeColor => ProtoPalette.Of(Proto);
     public RemoteVm(RemoteDto d)
     {
         Id = d.Id;
