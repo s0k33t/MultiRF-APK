@@ -3,23 +3,24 @@
     x:Class="MultiRfApp.Views.AddPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Añadir mando">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
 
-            <Label Text="Clonar un mando" FontSize="18" FontAttributes="Bold" TextColor="White" />
+            <Label Text="Clonar un mando" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource AppText}" />
             <Label Text="Elige la marca y pulsa el mando dentro de la ventana. Para clonar pulsándolo sin elegir marca, usa Dispositivos › Detectados cerca."
-                   FontSize="13" TextColor="#9CA3AF" />
+                   FontSize="13" TextColor="{StaticResource AppMuted}" />
 
             <CollectionView x:Name="Brands" SelectionMode="Single" SelectionChanged="OnBrand">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                                StrokeShape="RoundRectangle 12">
+                        <Border Margin="0,4" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                                BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 12">
                             <VerticalStackLayout>
-                                <Label Text="{Binding Label}" FontSize="16" TextColor="White" />
-                                <Label Text="{Binding Note}" FontSize="12" TextColor="#9CA3AF" />
+                                <Label Text="{Binding Label}" FontSize="16" TextColor="{StaticResource AppText}" />
+                                <Label Text="{Binding Note}" FontSize="12" TextColor="{StaticResource AppMuted}" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
@@ -27,7 +28,7 @@
             </CollectionView>
 
             <Button Text="Alta manual (crear mando nuevo)" Clicked="OnManual"
-                    BackgroundColor="#374151" TextColor="White" Margin="0,8,0,0" />
+                    BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" Margin="0,8,0,0" />
 
         </VerticalStackLayout>
     </ScrollView>
