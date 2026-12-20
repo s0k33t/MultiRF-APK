@@ -44,11 +44,15 @@ public class RemoteVm
 {
     public int Id { get; }
     public string Name { get; }
+    public int Kind { get; }
+    public int Proto { get; }
     public string ProtoName { get; }
     public RemoteVm(RemoteDto d)
     {
         Id = d.Id;
         Name = string.IsNullOrWhiteSpace(d.Name) ? $"Mando {d.Id}" : d.Name;
+        Kind = d.Kind;
+        Proto = d.Proto;
         ProtoName = ProtoNames.Of(d.Proto);
     }
 }
