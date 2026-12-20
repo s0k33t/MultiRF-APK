@@ -222,6 +222,32 @@ public static class Kinds
     public static IReadOnlyList<string> Labels => All.Select(x => x.Label).ToList();
 }
 
+/// <summary>Kinds válidos por protocolo (= tabla TYPES de la web). No todo kind vale para
+/// todo proto: posición/orientación (2/3/4) solo io; Ditec/Gol4/V2/BFT solo 1 botón; los
+/// OOK de movimiento, genérico (+1 botón donde aplica). Usado por el alta manual.</summary>
+public static class RemoteTypes
+{
+    public static (int K, string Name)[] KindsFor(int proto) => proto switch
+    {
+        0  => new (int, string)[] { (0, "3 botones (genérico)"), (1, "1 botón") },                 // RTS
+        1  => new (int, string)[] { (0, "3 botones (genérico)") },                                 // FloR-S
+        2  => new (int, string)[] { (0, "3 botones (genérico)") },                                 // Enjoy
+        3  => new (int, string)[] { (1, "1 botón (pulso · una puerta)") },                          // Ditec
+        4  => new (int, string)[] { (1, "1 botón") },                                              // V2
+        5  => new (int, string)[] { (0, "3 botones (genérico)") },                                 // Came
+        6  => new (int, string)[] { (0, "3 botones (genérico)") },                                 // AOK
+        7  => new (int, string)[] { (0, "3 botones (genérico)") },                                 // Cherubini
+        8  => new (int, string)[] { (1, "1 botón") },                                              // BFT
+        9  => new (int, string)[] { (0, "3 botones (SMOOVE)"), (1, "1 botón (Keygo / garaje)"),
+                                    (2, "Posición (slider)"), (3, "Posición + orientación (orientable)"),
+                                    (4, "Posición + orientación (apilable)") },                     // io
+        10 => new (int, string)[] { (1, "1 botón (pulso · una puerta)") },                          // Gol4
+        11 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón") },         // HCS101
+        12 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // MIK
+        _  => new (int, string)[] { (0, "Genérico") },
+    };
+}
+
 /// <summary>Vista de un mando para la lista (nombre + nombre de protocolo).</summary>
 public class RemoteVm
 {
