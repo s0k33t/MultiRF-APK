@@ -31,6 +31,22 @@ public record CoverDto(
     [property: JsonPropertyName("pos_dudosa")] bool PosDudosa,
     [property: JsonPropertyName("leido_hace_s")] long LeidoHaceS);
 
+/// <summary>GET /api/devices -> lista. Los campos de lectura (rssi, temp...) solo vienen
+/// si el sensor esta en vivo, por eso son nullable.</summary>
+public record DeviceDto(
+    int Id,
+    string Name,
+    int Source,
+    int Dclass,
+    string Addr,
+    [property: JsonPropertyName("rssi")] int? Rssi,
+    [property: JsonPropertyName("age_ms")] long? AgeMs,
+    [property: JsonPropertyName("temp_c100")] int? TempC100,
+    [property: JsonPropertyName("humi_c100")] int? HumiC100,
+    [property: JsonPropertyName("batt")] int? Batt,
+    [property: JsonPropertyName("motion")] int? Motion,
+    [property: JsonPropertyName("door")] int? Door);
+
 /// <summary>Nombres de protocolo (enum 0..12 del firmware) para los badges.</summary>
 public static class ProtoNames
 {
@@ -54,5 +70,39 @@ public class RemoteVm
         Kind = d.Kind;
         Proto = d.Proto;
         ProtoName = ProtoNames.Of(d.Proto);
+    }
+}
+
+/// <summary>Vista de un dispositivo/sensor para la lista.</summary>
+public class DeviceVm
+{
+    public string Name { get; }
+    public string Source { get; }
+    public string Addr { get; }
+    public string Readings { get; }
+
+    public DeviceVm(DeviceDto d)
+    {
+        Name = (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name;
+        Source = d.Source == 1 ? "433" : "BLE";
+        Addr = d.Addr;
+
+        var p = new List<string>();
+        if (d.TempC100.HasValue) p.Add($"{d.TempC100.Value / 100.0:0.0} °C");
+        if (d.HumiC100.HasValue) p.Add($"{d.HumiC100.Value / 100.0:0} %HR");
+        if (d.Batt.HasValue) p.Add($"batería {d.Batt}%");
+        if (d.Door.HasValue) p.Add(d.Door.Value != 0 ? "puerta abierta" : "puerta cerrada");
+        if (d.Motion.HasValue) p.Add(d.Motion.Value != 0 ? "movimiento" : "sin movimiento");
+        if (d.Rssi.HasValue) p.Add($"{d.Rssi} dBm");
+        if (d.AgeMs.HasValue) p.Add(Age(d.AgeMs.Value));
+        Readings = p.Count > 0 ? string.Join(" · ", p) : "sin lectura en vivo";
+    }
+
+    static string Age(long ms)
+    {
+        var s = ms / 1000;
+        if (s < 60) return $"hace {s} s";
+        if (s < 3600) return $"hace {s / 60} min";
+        return $"hace {s / 3600} h";
     }
 }
