@@ -69,6 +69,20 @@ public record RfDto(
     [property: JsonPropertyName("humi_c100")] int? HumiC100,
     [property: JsonPropertyName("batt")] int? Batt);
 
+/// <summary>GET /api/rules -> lista. Solo los escalares para la lista; trig/cond/then/else
+/// (internos de la regla) se ignoran aqui (son del editor, pendiente).</summary>
+public record RuleDto(
+    int Id,
+    string Name,
+    int Activa,
+    int Prio,
+    int Seg,
+    int Drop,
+    int Days,
+    int Jit,
+    int Sec,
+    int Latched);
+
 /// <summary>Nombres de protocolo (enum 0..12 del firmware) para los badges.</summary>
 public static class ProtoNames
 {
@@ -92,6 +106,28 @@ public class RemoteVm
         Kind = d.Kind;
         Proto = d.Proto;
         ProtoName = ProtoNames.Of(d.Proto);
+    }
+}
+
+/// <summary>Vista de una regla para la lista.</summary>
+public class RuleVm
+{
+    public int Id { get; }
+    public string Name { get; }
+    public string Subtitle { get; }
+    public bool IsActive { get; set; }
+    public bool Latched { get; }
+
+    public RuleVm(RuleDto d)
+    {
+        Id = d.Id;
+        Name = string.IsNullOrWhiteSpace(d.Name) ? $"Regla {d.Id}" : d.Name;
+        IsActive = d.Activa != 0;
+        Latched = d.Latched != 0;
+        var s = $"prioridad {d.Prio}";
+        if (d.Seg != 0) s += " · seguridad";
+        if (Latched) s += " · ENCLAVADA";
+        Subtitle = s;
     }
 }
 
