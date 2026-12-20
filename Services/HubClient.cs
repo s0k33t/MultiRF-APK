@@ -270,6 +270,9 @@ public class HubClient
     public async Task<FreqcalDto?> GetFreqcalAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<FreqcalDto>($"{Base}/api/hub/freqcal", J, ct);
 
+    public async Task<RssiDto?> GetRssiAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<RssiDto>($"{Base}/api/hub/rssi", J, ct);
+
     public async Task<string> SetFreqcalAsync(int radio, long hz, CancellationToken ct = default)
     {
         using var resp = await _http.PostAsync($"{Base}/api/hub/freqcal?radio={radio}&hz={hz}", null, ct);
