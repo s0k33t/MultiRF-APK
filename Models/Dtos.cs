@@ -349,18 +349,44 @@ public class VarVm
     }
 }
 
-/// <summary>Item del editor de miembros de grupo: un mando con casilla.</summary>
-public class MemberPick
+/// <summary>Item del editor de miembros de grupo: un mando con casilla.
+/// Family agrupa por compatibilidad: 0 = movimiento (kinds 0/2/3/4, suben/bajan),
+/// 1 = un botón (kind 1, pulso suelto). Un grupo mezcla solo dentro de una familia.</summary>
+public class MemberPick : INotifyPropertyChanged
 {
     public int Id { get; }
     public string Name { get; }
-    public bool Selected { get; set; }
+    public int Kind { get; }
+    public int Family { get; }
+    public string Sub { get; }
+
+    bool _selected;
+    public bool Selected
+    {
+        get => _selected;
+        set { if (_selected != value) { _selected = value; OnPC(nameof(Selected)); } }
+    }
+
+    bool _enabled = true;
+    public bool Enabled
+    {
+        get => _enabled;
+        set { if (_enabled != value) { _enabled = value; OnPC(nameof(Enabled)); OnPC(nameof(RowOpacity)); } }
+    }
+    public double RowOpacity => _enabled ? 1.0 : 0.35;
+
     public MemberPick(RemoteDto r, bool selected)
     {
         Id = r.Id;
         Name = string.IsNullOrWhiteSpace(r.Name) ? $"Mando {r.Id}" : r.Name;
-        Selected = selected;
+        Kind = r.Kind;
+        Family = r.Kind == 1 ? 1 : 0;
+        Sub = r.Kind == 1 ? "un botón" : Kinds.Label(r.Kind);
+        _selected = selected;
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    void OnPC(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
 }
 
 /// <summary>Vista de un sensor (guardado o detectado) para la lista.</summary>
