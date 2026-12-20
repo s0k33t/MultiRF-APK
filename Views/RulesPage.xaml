@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.RulesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Automatizaciones">
+
+    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
+        <CollectionView x:Name="List" Margin="12">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                    <Label Text="Sin reglas" FontSize="18" HorizontalOptions="Center" />
+                    <Label Text="El editor de reglas llegará más adelante. Desliza para refrescar."
+                           FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                            StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding Name}" FontSize="16" TextColor="White" />
+                                    <Label Text="{Binding Subtitle}" FontSize="12" TextColor="#9CA3AF" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" VerticalOptions="Center"
+                                        IsToggled="{Binding IsActive, Mode=OneTime}" Toggled="OnToggle" />
+                            </Grid>
+                            <Button Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
+                                    Clicked="OnRelease" BackgroundColor="#B45309" TextColor="White" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+
+</ContentPage>
