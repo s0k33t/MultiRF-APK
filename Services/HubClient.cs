@@ -99,9 +99,10 @@ public class HubClient
     public async Task<List<VarDto>> GetVarsAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<VarDto>>($"{Base}/api/vars", J, ct) ?? new();
 
-    public async Task<string> CreateVarAsync(string name, CancellationToken ct = default)
+    public async Task<string> CreateVarAsync(string name, int type = 0, int persist = 0, CancellationToken ct = default)
     {
-        using var resp = await _http.PostAsync($"{Base}/api/vars?name={Uri.EscapeDataString(name)}", null, ct);
+        using var resp = await _http.PostAsync(
+            $"{Base}/api/vars?name={Uri.EscapeDataString(name)}&type={type}&persist={persist}", null, ct);
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
