@@ -3,6 +3,7 @@
     x:Class="MultiRfApp.Views.GroupMembersPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Miembros del grupo">
 
     <ContentPage.ToolbarItems>
@@ -11,13 +12,13 @@
 
     <CollectionView x:Name="List" Margin="12">
         <CollectionView.EmptyView>
-            <Label Text="No hay mandos guardados." Padding="24" TextColor="Gray"
+            <Label Text="No hay mandos guardados." Padding="24" TextColor="{StaticResource AppMuted}"
                    HorizontalTextAlignment="Center" VerticalOptions="Center" />
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
             <DataTemplate>
                 <Grid Padding="6,12" ColumnDefinitions="*,Auto">
-                    <Label Text="{Binding Name}" FontSize="16" TextColor="White" VerticalOptions="Center" />
+                    <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}" VerticalOptions="Center" />
                     <Switch Grid.Column="1" IsToggled="{Binding Selected}" />
                 </Grid>
             </DataTemplate>
