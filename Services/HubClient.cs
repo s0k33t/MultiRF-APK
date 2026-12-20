@@ -43,6 +43,27 @@ public class HubClient
     public async Task<List<RfDto>> GetRfAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RfDto>>($"{Base}/api/rf", J, ct) ?? new();
 
+    /// <summary>POST /api/devices?addr=&name=&source=&dclass= -> guarda un sensor detectado.</summary>
+    public async Task<string> AddDeviceAsync(string addr, string name, int source, int dclass, CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/devices?addr={Uri.EscapeDataString(addr)}&name={Uri.EscapeDataString(name)}" +
+                  $"&source={source}&dclass={dclass}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> RenameDeviceAsync(int id, string name, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/devices/rename?id={id}&name={Uri.EscapeDataString(name)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    public async Task<string> DeleteDeviceAsync(int id, CancellationToken ct = default)
+    {
+        using var resp = await _http.DeleteAsync($"{Base}/api/devices?id={id}", ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Reglas (automatizaciones) ----
     public async Task<List<RuleDto>> GetRulesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RuleDto>>($"{Base}/api/rules", J, ct) ?? new();
