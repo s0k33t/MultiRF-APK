@@ -10,7 +10,6 @@ public class GroupsPage : ContentPage { public GroupsPage() { Title = "Grupos"; 
 public class VarsPage : ContentPage { public VarsPage() { Title = "Variables"; Content = Stub.Body("Variables", "GET /api/vars"); } }
 public class SettingsPage : ContentPage { public SettingsPage() { Title = "Ajustes"; Content = Stub.Body("Ajustes", "/api/hub/time · /api/hub/freqcal · /api/reboot"); } }
 
-public class ControlPage : ContentPage { public ControlPage() { Title = "Control"; Content = Stub.Body("Control del mando", "POST /api/covers/cmd (próximamente)"); } }
 public class RuleEditPage : ContentPage { public RuleEditPage() { Title = "Regla"; Content = Stub.Body("Editor de regla", "POST /api/rules (próximamente)"); } }
 public class FreqPage : ContentPage { public FreqPage() { Title = "Frecuencia"; Content = Stub.Body("Ajustes de frecuencia", "/api/hub/freqcal (próximamente)"); } }
 
