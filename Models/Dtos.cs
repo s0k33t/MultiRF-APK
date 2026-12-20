@@ -291,12 +291,22 @@ public class DeviceVm
     public int SavedId { get; }      // id del sensor guardado (0 si es detectado)
     public int SourceCode { get; }   // 0 = BLE, 1 = 433
     public int Dclass { get; }       // 0 sensor · 1 puerta · 2 movimiento · 3 temperatura
+    public bool IsRemote { get; }    // true = mando detectado por RX (no es sensor)
+    public RfRemoteVm? Remote { get; }
+
+    // Visibilidad de los botones de la tarjeta:
+    public bool ShowGuardar => NotSaved && !IsRemote;                  // sensor detectado -> Guardar
+    public bool ShowAnadir => IsRemote && Remote is { Ready: true };   // mando listo -> Añadir
+    public bool ShowHint => IsRemote && Remote is not { Ready: true }; // mando en 2 pasos -> aviso
+    public bool ShowMenu => Saved;                                     // sensor guardado -> ⋯
+    public string RemoteHint => Remote?.Hint ?? "";
 
     DeviceVm(string name, string source, string addr, string readings, bool saved,
-             int savedId, int sourceCode, int dclass)
+             int savedId, int sourceCode, int dclass, bool isRemote = false, RfRemoteVm? remote = null)
     {
         Name = name; Source = source; Addr = addr; Readings = readings; Saved = saved;
         SavedId = savedId; SourceCode = sourceCode; Dclass = dclass;
+        IsRemote = isRemote; Remote = remote;
     }
 
     public static DeviceVm FromDevice(DeviceDto d) => new(
@@ -314,6 +324,10 @@ public class DeviceVm
         r.Addr, "433", r.Addr,
         BuildReadings(r.TempC100, r.HumiC100, r.Batt, null, null, r.Rssi, r.AgeMs), false,
         0, 1, InferClass(null, null, r.TempC100));
+
+    public static DeviceVm FromRemote(RfRemoteVm rm) => new(
+        $"{ProtoNames.Of(rm.Proto)} · mando", ProtoNames.Of(rm.Proto), $"#{rm.SerialHex}", rm.Sub, false,
+        0, 0, 0, isRemote: true, remote: rm);
 
     static int InferClass(int? door, int? motion, int? temp)
         => door.HasValue ? 1 : motion.HasValue ? 2 : temp.HasValue ? 3 : 0;
