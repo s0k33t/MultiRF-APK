@@ -96,6 +96,10 @@ public record TimeDto(bool Valid, long Epoch, string? Iso, string? Tz, double La
 public record FreqcalDto(List<FreqRadioDto> Radios);
 public record FreqRadioDto(int Radio, long Hz);
 
+/// <summary>GET /api/hub/rssi -> RSSI actual por radio (diagnóstico RX).</summary>
+public record RssiDto(List<RssiRadioDto> Radios);
+public record RssiRadioDto(int Id, string Label, long Hz, int Rssi, bool Rx);
+
 /// <summary>GET /api/radios -> radios y sus bandas. radio 0 = 433 (conmutable), 1 = 868 (io, RX continua).</summary>
 public record RadioDto(int Id, string Label, long Sel, List<RadioBandDto> Bands);
 public record RadioBandDto(long Hz, string Label, string? Note);
