@@ -157,6 +157,17 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Radios (banda RX) ----
+    public async Task<List<RadioDto>> GetRadiosAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<RadioDto>>($"{Base}/api/radios", J, ct) ?? new();
+
+    /// <summary>POST /api/radios/band?hz= -> fija la banda RX de la radio 433 (433920000|433420000).</summary>
+    public async Task<string> SetRxBandAsync(long hz, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/radios/band?hz={hz}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
