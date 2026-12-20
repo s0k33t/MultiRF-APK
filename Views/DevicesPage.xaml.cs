@@ -9,6 +9,9 @@ public partial class DevicesPage : ContentPage
     readonly HubClient _hub;
     IDispatcherTimer? _timer;   // sondeo en vivo (sensores + mandos detectados)
     string _sig = "";           // firma de la última lista, para no reconstruir sin cambios
+    List<long> _bandHz = new();
+    List<int> _bandRadio = new();
+    bool _settingBand;
 
     public DevicesPage(HubClient hub)
     {
@@ -19,6 +22,7 @@ public partial class DevicesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await LoadRadios();
         await Load(force: true);
         StartPolling();
     }
@@ -37,6 +41,53 @@ public partial class DevicesPage : ContentPage
         _timer.Interval = TimeSpan.FromSeconds(4);
         _timer.Tick += async (_, _) => await Load();
         _timer.Start();
+    }
+
+    async Task LoadRadios()
+    {
+        try
+        {
+            var radios = await _hub.GetRadiosAsync();
+            _settingBand = true;
+            _bandHz = new();
+            _bandRadio = new();
+            var labels = new List<string>();
+            int selIndex = 0, k = 0;
+            foreach (var r in radios)
+                foreach (var b in r.Bands ?? new())
+                {
+                    _bandHz.Add(b.Hz);
+                    _bandRadio.Add(r.Id);
+                    labels.Add(b.Label);
+                    if (r.Id == 0 && b.Hz == r.Sel) selIndex = k;
+                    k++;
+                }
+            BandPicker.ItemsSource = labels;
+            BandPicker.SelectedIndex = labels.Count > 0 ? selIndex : -1;
+            _settingBand = false;
+        }
+        catch { /* sin radios: el selector queda vacío; la lista sigue */ }
+    }
+
+    async void OnBandChanged(object? sender, EventArgs e)
+    {
+        if (_settingBand) return;
+        var i = BandPicker.SelectedIndex;
+        if (i < 0 || i >= _bandHz.Count) return;
+        try
+        {
+            await _hub.SetRxBandAsync(_bandHz[i], _bandRadio[i]);
+            await Load(force: true);
+        }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
+    async void OnClear(object? sender, EventArgs e)
+    {
+        if (!await DisplayAlert("Limpiar detectados", "¿Vaciar la lista de mandos detectados? Se repuebla al pulsarlos.", "Vaciar", "Cancelar"))
+            return;
+        try { await _hub.ClearRfRemotesAsync(); await Load(force: true); }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
 
     async Task Load(bool force = false)
