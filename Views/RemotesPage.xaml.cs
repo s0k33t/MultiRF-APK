@@ -43,7 +43,7 @@ public partial class RemotesPage : ContentPage
         if (e.CurrentSelection.FirstOrDefault() is RemoteVm vm)
         {
             if (sender is CollectionView cv) cv.SelectedItem = null;   // permite re-tocar el mismo
-            await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}");
+            await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
         }
     }
 }
