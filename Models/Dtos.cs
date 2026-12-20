@@ -168,6 +168,8 @@ public class RfRemoteVm
     public int Variant { get; }
     public string SeedHex { get; }
     public bool Ready { get; }
+    public bool NotReady => !Ready;
+    public string Hint { get; }
     public string Title { get; }
     public string Sub { get; }
 
@@ -181,6 +183,10 @@ public class RfRemoteVm
         Variant = d.Variant;
         SeedHex = d.Seed;
         Ready = d.Ready != 0;
+        // Captura en 2 pasos: io (9) necesita PROG + un botón; BFT (8), seed + una pulsación normal.
+        Hint = d.Proto == 9 ? "pulsa PROG y luego un botón"
+             : d.Proto == ProtoNames.BFT ? "pulsa un botón normal para completar"
+             : "pulsa un botón para completar";
         Title = $"{ProtoNames.Of(d.Proto)} · {d.Serial}";
         var p = new List<string>();
         if (d.Proto == ProtoNames.V2) p.Add($"botón {d.Button}");
