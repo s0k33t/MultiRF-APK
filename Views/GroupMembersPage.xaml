@@ -11,15 +11,23 @@
     </ContentPage.ToolbarItems>
 
     <CollectionView x:Name="List" Margin="12">
+        <CollectionView.Header>
+            <Label Text="Al elegir el primer mando se filtran los compatibles. Las persianas (sube/baja) se agrupan juntas; las de un botón van en grupo aparte."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" Margin="2,4,2,10" />
+        </CollectionView.Header>
         <CollectionView.EmptyView>
             <Label Text="No hay mandos guardados." Padding="24" TextColor="{StaticResource AppMuted}"
                    HorizontalTextAlignment="Center" VerticalOptions="Center" />
         </CollectionView.EmptyView>
         <CollectionView.ItemTemplate>
             <DataTemplate>
-                <Grid Padding="6,12" ColumnDefinitions="*,Auto">
-                    <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}" VerticalOptions="Center" />
-                    <Switch Grid.Column="1" IsToggled="{Binding Selected}" />
+                <Grid Padding="6,10" ColumnDefinitions="*,Auto" Opacity="{Binding RowOpacity}">
+                    <VerticalStackLayout VerticalOptions="Center">
+                        <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}" />
+                        <Label Text="{Binding Sub}" FontSize="12" TextColor="{StaticResource AppMuted}" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1" VerticalOptions="Center"
+                            IsToggled="{Binding Selected}" IsEnabled="{Binding Enabled}" Toggled="OnPick" />
                 </Grid>
             </DataTemplate>
         </CollectionView.ItemTemplate>
