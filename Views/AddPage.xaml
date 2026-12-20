@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.AddPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Añadir mando">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Manual" Clicked="OnManual" />
+        <ToolbarItem Text="Limpiar" Clicked="OnClear" />
+    </ContentPage.ToolbarItems>
+
+    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
+        <CollectionView x:Name="List" Margin="12">
+            <CollectionView.Header>
+                <Label Text="Pulsa el botón del mando físico cerca del hub y aparecerá aquí para clonarlo. ¿No sale? Usa «Manual» para darlo de alta a mano."
+                       FontSize="13" TextColor="#9CA3AF" Margin="2,4,2,10" />
+            </CollectionView.Header>
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                    <Label Text="Nada detectado" FontSize="18" HorizontalOptions="Center" />
+                    <Label Text="Pulsa un mando cerca del hub y desliza para refrescar."
+                           FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                            StrokeShape="RoundRectangle 12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout VerticalOptions="Center">
+                                <Label Text="{Binding Title}" FontSize="16" TextColor="White" />
+                                <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1" Text="Añadir" Clicked="OnAdd" IsEnabled="{Binding Ready}"
+                                    BackgroundColor="#2563EB" TextColor="White" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+
+</ContentPage>
