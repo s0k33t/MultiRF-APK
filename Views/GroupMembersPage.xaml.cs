@@ -52,7 +52,7 @@ public partial class GroupMembersPage : ContentPage
         try
         {
             await _hub.SetGroupMembersAsync(gid, ids);
-            await GoToAsync("..");
+            await Shell.Current.GoToAsync("..");
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
