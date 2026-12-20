@@ -287,24 +287,36 @@ public class DeviceVm
     public string Addr { get; }
     public string Readings { get; }
     public bool Saved { get; }
+    public bool NotSaved => !Saved;
+    public int SavedId { get; }      // id del sensor guardado (0 si es detectado)
+    public int SourceCode { get; }   // 0 = BLE, 1 = 433
+    public int Dclass { get; }       // 0 sensor · 1 puerta · 2 movimiento · 3 temperatura
 
-    DeviceVm(string name, string source, string addr, string readings, bool saved)
+    DeviceVm(string name, string source, string addr, string readings, bool saved,
+             int savedId, int sourceCode, int dclass)
     {
         Name = name; Source = source; Addr = addr; Readings = readings; Saved = saved;
+        SavedId = savedId; SourceCode = sourceCode; Dclass = dclass;
     }
 
     public static DeviceVm FromDevice(DeviceDto d) => new(
         (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
         d.Source == 1 ? "433" : "BLE", d.Addr,
-        BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs), true);
+        BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs), true,
+        d.Id, d.Source, d.Dclass);
 
     public static DeviceVm FromBle(BleDto b) => new(
         string.IsNullOrWhiteSpace(b.Name) ? b.Mac : b.Name!, "BLE", b.Mac,
-        BuildReadings(b.TempC100, b.HumiC100, b.Batt, b.Door, b.Motion, b.Rssi, b.AgeMs), false);
+        BuildReadings(b.TempC100, b.HumiC100, b.Batt, b.Door, b.Motion, b.Rssi, b.AgeMs), false,
+        0, 0, InferClass(b.Door, b.Motion, b.TempC100));
 
     public static DeviceVm FromRf(RfDto r) => new(
         r.Addr, "433", r.Addr,
-        BuildReadings(r.TempC100, r.HumiC100, r.Batt, null, null, r.Rssi, r.AgeMs), false);
+        BuildReadings(r.TempC100, r.HumiC100, r.Batt, null, null, r.Rssi, r.AgeMs), false,
+        0, 1, InferClass(null, null, r.TempC100));
+
+    static int InferClass(int? door, int? motion, int? temp)
+        => door.HasValue ? 1 : motion.HasValue ? 2 : temp.HasValue ? 3 : 0;
 
     static string BuildReadings(int? temp, int? humi, int? batt, int? door, int? motion, int? rssi, long? ageMs)
     {
