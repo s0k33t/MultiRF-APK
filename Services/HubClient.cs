@@ -80,6 +80,28 @@ public class HubClient
     public async Task<List<RuleDto>> GetRulesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RuleDto>>($"{Base}/api/rules", J, ct) ?? new();
 
+    /// <summary>Crea (sin id en query) o reemplaza (con id=) una regla. query = params indexados.</summary>
+    public async Task<string> SaveRuleAsync(string query, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/rules?{query}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
+    public async Task<string> DeleteRuleAsync(int id, CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Delete, $"{Base}/api/rules?id={id}");
+        using var resp = await _http.SendAsync(req, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
+    /// <summary>Sensores guardados (vista normalizada) para poblar los desplegables del editor.</summary>
+    public async Task<List<SignalDto>> GetSignalsAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<SignalDto>>($"{Base}/api/signals", J, ct) ?? new();
+
     public async Task<string> SetRuleActiveAsync(int id, bool on, CancellationToken ct = default)
     {
         using var resp = await _http.PostAsync($"{Base}/api/rules/active?id={id}&activa={(on ? 1 : 0)}", null, ct);
