@@ -229,6 +229,19 @@ public class HubClient
     public async Task<CloneResult?> IoCounterAsync(int t, CancellationToken ct = default)
         => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/iocounter?t={t}", J, ct);
 
+    /// <summary>OTA: sube el .bin como body crudo. fs=false -> /ota (firmware), fs=true -> /ota_fs (web). El hub reinicia al terminar.</summary>
+    public async Task<string> OtaAsync(Stream bin, bool fs, CancellationToken ct = default)
+    {
+        using var ms = new MemoryStream();
+        await bin.CopyToAsync(ms, ct);
+        using var content = new ByteArrayContent(ms.ToArray());
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        using var resp = await _ota.PostAsync($"{Base}/{(fs ? "ota_fs" : "ota")}", content, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
     // ---- Radios (banda RX) ----
     public async Task<List<RadioDto>> GetRadiosAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<RadioDto>>($"{Base}/api/radios", J, ct) ?? new();
