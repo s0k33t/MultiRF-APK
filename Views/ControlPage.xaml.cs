@@ -141,7 +141,7 @@ public partial class ControlPage : ContentPage
             Pad.Children.Add(tiltSlider);
             Pad.Children.Add(tiltLabel);
         }
-        Pad.Children.Add(new Button
+        var stop = new Button
         {
             Text = "■ Stop",
             HeightRequest = 64,
@@ -149,7 +149,9 @@ public partial class ControlPage : ContentPage
             TextColor = Colors.White,
             BackgroundColor = Color.FromArgb("#616161"),
             Margin = new Thickness(0, 12, 0, 0)
-        }.Tap(async b => { b.Clicked += async (_, _) => await Send("parar"); await Task.CompletedTask; }));
+        };
+        stop.Clicked += async (_, _) => await Send("parar");
+        Pad.Children.Add(stop);
     }
 
     Button MakeButton(string text, string colorHex, string cmd)
