@@ -39,8 +39,12 @@
                                     <Label Text="{Binding Title}" FontSize="16" TextColor="White" />
                                     <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
                                 </VerticalStackLayout>
-                                <Button Grid.Column="1" Text="Añadir" Clicked="OnAdd" IsEnabled="{Binding Ready}"
-                                        BackgroundColor="#2563EB" TextColor="White" VerticalOptions="Center" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" HorizontalOptions="End" WidthRequest="130">
+                                    <Button Text="Añadir" Clicked="OnAdd" IsVisible="{Binding Ready}"
+                                            BackgroundColor="#2563EB" TextColor="White" />
+                                    <Label Text="{Binding Hint}" IsVisible="{Binding NotReady}" FontSize="11"
+                                           TextColor="#F59E0B" HorizontalTextAlignment="End" />
+                                </VerticalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>
