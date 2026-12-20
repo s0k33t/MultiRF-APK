@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace MultiRfApp.Models;
@@ -83,6 +84,12 @@ public record RuleDto(
     int Sec,
     int Latched);
 
+/// <summary>GET /api/groups -> lista. members = ids de mando (1..255).</summary>
+public record GroupDto(int Id, string Name, int Count, List<int> Members);
+
+/// <summary>GET /api/vars -> lista. type: 0=bool, 1=num (VAR_TYPE_* del firmware).</summary>
+public record VarDto(int Id, string Name, int Type, int Persist, double Value);
+
 /// <summary>Nombres de protocolo (enum 0..12 del firmware) para los badges.</summary>
 public static class ProtoNames
 {
@@ -128,6 +135,66 @@ public class RuleVm
         if (d.Seg != 0) s += " · seguridad";
         if (Latched) s += " · ENCLAVADA";
         Subtitle = s;
+    }
+}
+
+/// <summary>Vista de un grupo: resuelve los ids de miembro a nombres de mando.</summary>
+public class GroupVm
+{
+    public int Id { get; }
+    public string Name { get; }
+    public string MembersLabel { get; }
+    public string MemberCsv { get; }
+
+    public GroupVm(GroupDto g, IReadOnlyDictionary<int, string> names)
+    {
+        Id = g.Id;
+        Name = string.IsNullOrWhiteSpace(g.Name) ? $"Grupo {g.Id}" : g.Name;
+        var mem = g.Members ?? new();
+        MemberCsv = string.Join(",", mem);
+        MembersLabel = mem.Count == 0
+            ? "(sin mandos)"
+            : string.Join(", ", mem.Select(id => names.TryGetValue(id, out var n) ? n : $"#{id}"));
+    }
+}
+
+/// <summary>Vista de una variable virtual.</summary>
+public class VarVm
+{
+    public int Id { get; }
+    public string Name { get; }
+    public bool IsBool { get; }
+    public bool IsNum { get; }
+    public bool BoolValue { get; set; }
+    public double Value { get; }
+    public string Sub { get; }
+    public string ValueLabel { get; }
+
+    public VarVm(VarDto v)
+    {
+        Id = v.Id;
+        Name = string.IsNullOrWhiteSpace(v.Name) ? $"var{v.Id}" : v.Name;
+        IsNum = v.Type == 1;      // VAR_TYPE_NUM
+        IsBool = !IsNum;          // VAR_TYPE_BOOL (0)
+        BoolValue = v.Value != 0;
+        Value = v.Value;
+        var persist = v.Persist != 0 ? "persistente" : "volátil";
+        Sub = $"{(IsNum ? "núm" : "bool")} · {persist}";
+        ValueLabel = IsNum ? v.Value.ToString("0.###", CultureInfo.InvariantCulture) : (BoolValue ? "ON" : "OFF");
+    }
+}
+
+/// <summary>Item del editor de miembros de grupo: un mando con casilla.</summary>
+public class MemberPick
+{
+    public int Id { get; }
+    public string Name { get; }
+    public bool Selected { get; set; }
+    public MemberPick(RemoteDto r, bool selected)
+    {
+        Id = r.Id;
+        Name = string.IsNullOrWhiteSpace(r.Name) ? $"Mando {r.Id}" : r.Name;
+        Selected = selected;
     }
 }
 
