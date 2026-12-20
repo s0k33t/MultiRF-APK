@@ -88,6 +88,10 @@ public record RfRemoteDto(
 /// <summary>GET /api/new_serial?proto= -> {"serial":"&lt;hex>"}.</summary>
 public record NewSerialDto(string Serial);
 
+/// <summary>GET /api/radios -> radios y sus bandas. radio 0 = 433 (conmutable), 1 = 868 (io, RX continua).</summary>
+public record RadioDto(int Id, string Label, long Sel, List<RadioBandDto> Bands);
+public record RadioBandDto(long Hz, string Label, string? Note);
+
 /// <summary>GET /api/rules -> lista. Solo los escalares para la lista; trig/cond/then/else
 /// (internos de la regla) se ignoran aqui (son del editor, pendiente).</summary>
 public record RuleDto(
