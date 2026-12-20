@@ -7,25 +7,18 @@
     Title="Persianes Ricart"
     FlyoutBehavior="Flyout">
 
-    <!-- Tabs inferiores (uso diario) -->
+    <!-- Tabs inferiores (uso diario): la raiz unica de la app -->
     <TabBar>
         <ShellContent Title="Mandos" Route="mandos" ContentTemplate="{DataTemplate views:RemotesPage}" />
         <ShellContent Title="Dispositivos" Route="devices" ContentTemplate="{DataTemplate views:DevicesPage}" />
         <ShellContent Title="Automatizaciones" Route="auto" ContentTemplate="{DataTemplate views:RulesPage}" />
     </TabBar>
 
-    <!-- Hamburguesa (menos frecuente) -->
-    <FlyoutItem Title="Añadir mando" Route="add">
-        <ShellContent ContentTemplate="{DataTemplate views:AddPage}" />
-    </FlyoutItem>
-    <FlyoutItem Title="Grupos" Route="groups">
-        <ShellContent ContentTemplate="{DataTemplate views:GroupsPage}" />
-    </FlyoutItem>
-    <FlyoutItem Title="Variables" Route="vars">
-        <ShellContent ContentTemplate="{DataTemplate views:VarsPage}" />
-    </FlyoutItem>
-    <FlyoutItem Title="Ajustes" Route="settings">
-        <ShellContent ContentTemplate="{DataTemplate views:SettingsPage}" />
-    </FlyoutItem>
+    <!-- Hamburguesa: NO son raices. Cada uno navega (push) sobre el tab actual,
+         asi sale flecha de volver y el back de Android regresa a los tabs. -->
+    <MenuItem Text="Añadir mando" Clicked="OnMenuAdd" />
+    <MenuItem Text="Grupos" Clicked="OnMenuGroups" />
+    <MenuItem Text="Variables" Clicked="OnMenuVars" />
+    <MenuItem Text="Ajustes" Clicked="OnMenuSettings" />
 
 </Shell>
