@@ -27,11 +27,13 @@ public class RuleEditPage : ContentPage
     const int BTN_ANY = 255;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    static readonly Color CardBg = Color.FromArgb("#1E1E24");
-    static readonly Color RowBg = Color.FromArgb("#2A2A32");
-    static readonly Color Line = Color.FromArgb("#374151");
-    static readonly Color Muted = Color.FromArgb("#9CA3AF");
-    static readonly Color Accent = Color.FromArgb("#60A5FA");
+    static readonly Color CardBg = Color.FromArgb("#FFFFFF");
+    static readonly Color RowBg = Color.FromArgb("#EEF1F5");
+    static readonly Color Line = Color.FromArgb("#E3E7EC");
+    static readonly Color Muted = Color.FromArgb("#6B7280");
+    static readonly Color Text = Color.FromArgb("#1F2430");
+    static readonly Color PageBg = Color.FromArgb("#F2F4F7");
+    static readonly Color Accent = Color.FromArgb("#2563EB");
     static readonly Color Blue = Color.FromArgb("#2563EB");
 
     readonly HubClient _hub;
@@ -55,6 +57,7 @@ public class RuleEditPage : ContentPage
     {
         _hub = hub;
         Title = "Regla";
+        BackgroundColor = PageBg;
         _root = new VerticalStackLayout { Padding = 14, Spacing = 12 };
         Content = new ScrollView { Content = _root };
     }
@@ -135,7 +138,7 @@ public class RuleEditPage : ContentPage
 
         AddCard("Nombre", null, v =>
         {
-            var e = new Entry { Text = _d.Name, TextColor = Colors.White };
+            var e = new Entry { Text = _d.Name, TextColor = Text };
             e.Unfocused += (s, ev) => _d.Name = string.IsNullOrWhiteSpace(e.Text) ? "Regla" : e.Text!.Trim();
             v.Add(e);
         });
@@ -189,7 +192,7 @@ public class RuleEditPage : ContentPage
         AddCard("Ajustes", null, v =>
         {
             int prioVal = _d.Seg == 1 ? 2 : (_d.Prio > 0 ? 1 : 0);
-            v.Add(new Label { Text = "Prioridad", TextColor = Colors.White });
+            v.Add(new Label { Text = "Prioridad", TextColor = Text });
             v.Add(ValuePicker(new (int, string)[] { (0, "Normal"), (1, "Alta"), (2, "Alta · seguridad") }, prioVal, pv =>
             {
                 _d.Prio = pv >= 1 ? 1 : 0;
@@ -202,7 +205,7 @@ public class RuleEditPage : ContentPage
             if (_d.Seg == 1)
             {
                 v.Add(Sub("Una regla de seguridad retiene sus mandos: mientras su disparador siga activo, ninguna regla normal podrá moverlos."));
-                v.Add(new Label { Text = "Tiempo de seguridad (min)", TextColor = Colors.White, Margin = new Thickness(0, 8, 0, 0) });
+                v.Add(new Label { Text = "Tiempo de seguridad (min)", TextColor = Text, Margin = new Thickness(0, 8, 0, 0) });
                 v.Add(NumEntry(_d.Sec / 60.0, "minutos", true, d => _d.Sec = Math.Max(0, (int)d) * 60));
                 v.Add(Sub("Al desaparecer la señal sigue reteniendo este tiempo (se reinicia si vuelve). 0 = soltar al desaparecer."));
             }
@@ -551,7 +554,7 @@ public class RuleEditPage : ContentPage
     void AddCard(string title, string? sub, Action<VerticalStackLayout> fill)
     {
         var v = new VerticalStackLayout { Spacing = 8 };
-        v.Add(new Label { Text = title, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Colors.White });
+        v.Add(new Label { Text = title, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Text });
         if (sub != null) v.Add(Sub(sub));
         fill(v);
         _root.Add(new Border { BackgroundColor = CardBg, StrokeThickness = 0, Padding = 14, StrokeShape = new RoundRectangle { CornerRadius = 12 }, Content = v });
@@ -580,7 +583,7 @@ public class RuleEditPage : ContentPage
         ColumnDefinitions = new ColumnDefinitionCollection { new ColumnDefinition { Width = GridLength.Star }, new ColumnDefinition { Width = GridLength.Star } },
     };
 
-    static Picker NewPicker() => new() { TextColor = Colors.White, TitleColor = Muted, BackgroundColor = Colors.Transparent };
+    static Picker NewPicker() => new() { TextColor = Text, TitleColor = Muted, BackgroundColor = Colors.Transparent };
 
     Button Ghost(string text, Action onClick)
     {
@@ -599,7 +602,7 @@ public class RuleEditPage : ContentPage
     Grid SwitchRow(string label, bool val, Action<bool> onToggle, bool rebuild)
     {
         var g = Cols2(); g.Margin = new Thickness(0, 6, 0, 0);
-        g.Add(new Label { Text = label, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center });
+        g.Add(new Label { Text = label, TextColor = Text, VerticalOptions = LayoutOptions.Center });
         var sw = new Switch { IsToggled = val }; Grid.SetColumn(sw, 1);
         sw.Toggled += (s, e) => { if (_building) return; onToggle(e.Value); if (rebuild) Build(); };
         g.Add(sw);
@@ -613,7 +616,7 @@ public class RuleEditPage : ContentPage
             Placeholder = ph,
             Text = positiveInt ? ((int)val).ToString(Inv) : N(val),
             Keyboard = positiveInt ? Keyboard.Numeric : Keyboard.Default,
-            TextColor = Colors.White,
+            TextColor = Text,
         };
         e.Unfocused += (s, ev) =>
         {
@@ -624,7 +627,7 @@ public class RuleEditPage : ContentPage
 
     TimePicker TimeEntry(double minutes, Action<int> onChanged)
     {
-        var tp = new TimePicker { Time = MinToTime((int)minutes), TextColor = Colors.White };
+        var tp = new TimePicker { Time = MinToTime((int)minutes), TextColor = Text };
         tp.PropertyChanged += (s, e) =>
         {
             if (_building) return;
