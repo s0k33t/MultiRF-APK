@@ -54,7 +54,9 @@ public partial class SettingsPage : ContentPage
                 var col = new VerticalStackLayout { Spacing = 2 };
                 col.Add(new Label
                 {
-                    Text = r.Rx ? $"{r.Label}: {r.Rssi} dBm" : $"{r.Label}: sin RX",
+                    // El RSSI es válido siempre que leamos (lo hacemos bajo el lock del bus).
+                    // El flag rx del 868 no lo mantiene la ruta io, así que no gateamos por él.
+                    Text = $"{r.Label}: {r.Rssi} dBm",
                     FontSize = 13,
                     TextColor = Color.FromArgb("#1F2430"),
                 });
