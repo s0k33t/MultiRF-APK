@@ -3,27 +3,28 @@
     x:Class="MultiRfApp.Views.CapturePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Clonar">
 
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16">
 
             <ActivityIndicator x:Name="Spin" IsRunning="True" HorizontalOptions="Center" />
-            <Label x:Name="Status" FontSize="15" TextColor="White" HorizontalTextAlignment="Center" />
+            <Label x:Name="Status" FontSize="15" TextColor="{StaticResource AppText}" HorizontalTextAlignment="Center" />
 
             <VerticalStackLayout x:Name="Form" IsVisible="False" Spacing="12">
-                <Label Text="Nombre" FontSize="13" TextColor="#9CA3AF" />
+                <Label Text="Nombre" FontSize="13" TextColor="{StaticResource AppMuted}" />
                 <Entry x:Name="NameEntry" Placeholder="p. ej. persiana salón" MaxLength="23" />
                 <VerticalStackLayout x:Name="KindRow" Spacing="6">
-                    <Label Text="Tipo de mando" FontSize="13" TextColor="#9CA3AF" />
+                    <Label Text="Tipo de mando" FontSize="13" TextColor="{StaticResource AppMuted}" />
                     <Picker x:Name="KindPicker" Title="Tipo" />
                 </VerticalStackLayout>
-                <Button Text="Guardar" Clicked="OnSave" BackgroundColor="#2563EB" TextColor="White" />
+                <Button Text="Guardar" Clicked="OnSave" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
             </VerticalStackLayout>
 
             <HorizontalStackLayout x:Name="Actions" IsVisible="False" Spacing="8" HorizontalOptions="Center">
-                <Button Text="Volver" Clicked="OnBack" BackgroundColor="#374151" TextColor="White" />
-                <Button Text="Reintentar" Clicked="OnRetry" BackgroundColor="#2563EB" TextColor="White" />
+                <Button Text="Volver" Clicked="OnBack" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
+                <Button Text="Reintentar" Clicked="OnRetry" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
             </HorizontalStackLayout>
 
         </VerticalStackLayout>
