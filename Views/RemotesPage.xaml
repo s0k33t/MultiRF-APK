@@ -10,7 +10,7 @@
             <CollectionView.EmptyView>
                 <VerticalStackLayout Padding="24" VerticalOptions="Center">
                     <Label Text="Sin mandos" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="Comprueba la IP del hub (de momento fija en el código) y desliza para refrescar."
+                    <Label Text="Añade uno desde el menú › Añadir mando, y desliza para refrescar."
                            FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
@@ -18,12 +18,14 @@
                 <DataTemplate>
                     <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
                             StrokeShape="RoundRectangle 12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                             <Label Text="{Binding Name}" FontSize="17" TextColor="White" VerticalOptions="Center" />
                             <Border Grid.Column="1" Padding="8,3" BackgroundColor="#512BD4" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 8" VerticalOptions="Center">
                                 <Label Text="{Binding ProtoName}" FontSize="12" TextColor="White" />
                             </Border>
+                            <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44" VerticalOptions="Center"
+                                    BackgroundColor="Transparent" TextColor="#9CA3AF" Clicked="OnMenu" />
                         </Grid>
                     </Border>
                 </DataTemplate>
