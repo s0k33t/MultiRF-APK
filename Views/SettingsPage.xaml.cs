@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Linq;
+using Microsoft.Maui.Storage;
 using MultiRfApp.Services;
 
 namespace MultiRfApp.Views;
@@ -112,6 +113,33 @@ public partial class SettingsPage : ContentPage
             return;
         try { await _hub.RebootAsync(); } catch { /* la conexión se corta al reiniciar: normal */ }
         await DisplayAlert("Hub", "Reiniciando… vuelve en unos segundos.", "OK");
+    }
+
+    // ---- OTA ----
+    async void OnOtaFw(object? sender, EventArgs e) => await DoOta(false);
+    async void OnOtaFs(object? sender, EventArgs e) => await DoOta(true);
+
+    async Task DoOta(bool fs)
+    {
+        FileResult? file;
+        try { file = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = fs ? "Elige littlefs.bin" : "Elige firmware.bin" }); }
+        catch (Exception ex) { await DisplayAlert("Error", "No se pudo abrir el selector: " + ex.Message, "OK"); return; }
+        if (file is null) return;
+
+        if (!file.FileName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)
+            && !await DisplayAlert("¿Seguro?", $"\"{file.FileName}\" no acaba en .bin. ¿Subirlo igualmente?", "Subir", "Cancelar"))
+            return;
+        if (!await DisplayAlert("Actualizar hub", $"Se va a subir {(fs ? "el filesystem/web" : "el firmware")} y el hub se reiniciará. ¿Seguir?", "Actualizar", "Cancelar"))
+            return;
+
+        try
+        {
+            OtaStatus.Text = "Subiendo… no cierres la app.";
+            using var s = await file.OpenReadAsync();
+            var msg = await _hub.OtaAsync(s, fs);
+            OtaStatus.Text = msg.Trim().Length > 0 ? msg.Trim() : "OTA OK. El hub se está reiniciando.";
+        }
+        catch (Exception ex) { OtaStatus.Text = "Error: " + ex.Message; }
     }
 
     static bool TryNum(string? s, out double v)
