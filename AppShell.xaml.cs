@@ -20,8 +20,14 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("settings", typeof(SettingsPage));
     }
 
-    async void OnMenuAdd(object? sender, EventArgs e) => await GoToAsync("add");
-    async void OnMenuGroups(object? sender, EventArgs e) => await GoToAsync("groups");
-    async void OnMenuVars(object? sender, EventArgs e) => await GoToAsync("vars");
-    async void OnMenuSettings(object? sender, EventArgs e) => await GoToAsync("settings");
+    async void OnMenuAdd(object? sender, EventArgs e) => await Open("add");
+    async void OnMenuGroups(object? sender, EventArgs e) => await Open("groups");
+    async void OnMenuVars(object? sender, EventArgs e) => await Open("vars");
+    async void OnMenuSettings(object? sender, EventArgs e) => await Open("settings");
+
+    async Task Open(string route)
+    {
+        FlyoutIsPresented = false;   // cierra el hamburguesa al entrar
+        await GoToAsync(route);
+    }
 }
