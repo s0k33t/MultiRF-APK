@@ -40,6 +40,7 @@ public partial class CapturePage : ContentPage
     async Task Run()
     {
         if (_proto == 9) await RunIo();
+        else if (_proto == 8) await RunBft();
         else await RunClone();
     }
 
@@ -62,6 +63,18 @@ public partial class CapturePage : ContentPage
             var r = await _hub.CloneAsync(_protoKey, 15);
             if (r is { Ok: true }) { _res = r; SetForm($"Capturado: #{r.Serial}", true, r.Kind); }
             else SetFail(r?.Err ?? "Sin captura. Pulsa el mando dentro de la ventana.");
+        }
+        catch (Exception ex) { SetFail("Error: " + ex.Message); }
+    }
+
+    async Task RunBft()
+    {
+        SetBusy("BFT: pulsa el botón de PROGRAMACIÓN del mando y, dentro de la ventana, un botón normal (subir/bajar)…");
+        try
+        {
+            var r = await _hub.BftCloneAsync(20);
+            if (r is { Ok: true }) { _res = r; SetForm($"BFT capturado: #{r.Serial} · contador {r.Rolling}", false, 1); }
+            else SetFail(r?.Err ?? "Sin captura. Pulsa PROG y luego un botón normal.");
         }
         catch (Exception ex) { SetFail("Error: " + ex.Message); }
     }
@@ -103,6 +116,11 @@ public partial class CapturePage : ContentPage
             if (_proto == 9)
             {
                 await _hub.AddRemoteAsync(name, 9, 0, _ioSerial ?? "", rolling: _ioRolling, btn: null, variant: 0, seedHex: null);
+            }
+            else if (_proto == ProtoNames.BFT && _res is { } rb)
+            {
+                // BFT: 1 botón, con seed capturado y contador ya descifrado.
+                await _hub.AddRemoteAsync(name, ProtoNames.BFT, 1, rb.Serial ?? "", rolling: rb.Rolling, btn: null, variant: 0, seedHex: rb.Seed);
             }
             else if (_res is { } r)
             {
