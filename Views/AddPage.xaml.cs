@@ -7,7 +7,8 @@ namespace MultiRfApp.Views;
 public partial class AddPage : ContentPage
 {
     readonly HubClient _hub;
-    List<long> _bandHz = new();   // hz de cada opcion del BandPicker (radio 433)
+    List<long> _bandHz = new();   // hz de cada opcion del BandPicker (todas las radios)
+    List<int> _bandRadio = new(); // id de radio de cada opcion (0=433, 1=868)
     bool _settingBand;            // evita disparar el POST durante el set inicial
     IDispatcherTimer? _timer;     // sondeo en vivo de la lista de detectados
     string _sig = "";             // firma de la ultima lista, para no reconstruir sin cambios
