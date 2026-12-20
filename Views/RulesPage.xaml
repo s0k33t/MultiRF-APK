@@ -9,8 +9,8 @@
         <CollectionView x:Name="List" Margin="12">
             <CollectionView.EmptyView>
                 <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Sin reglas" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="El editor de reglas llegará más adelante. Desliza para refrescar."
+                    <Label Text="Sin automatizaciones" FontSize="18" HorizontalOptions="Center" />
+                    <Label Text="No tienes ninguna regla guardada. Desliza hacia abajo para refrescar."
                            FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
