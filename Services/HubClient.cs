@@ -1,0 +1,39 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using MultiRfApp.Models;
+
+namespace MultiRfApp.Services;
+
+/// <summary>
+/// Cliente HTTP de la API del hub (ver docs/api/PLAN.md del repo del firmware).
+/// Un metodo por endpoint. La URL base sale de HubConfig. Se registra como singleton.
+/// Los POST de la API toman los parametros por query string (asi los parsea el hub).
+/// </summary>
+public class HubClient
+{
+    static readonly JsonSerializerOptions J = new(JsonSerializerDefaults.Web);
+    readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    static string Base => HubConfig.BaseUrl.TrimEnd('/');
+
+    // ---- Mandos ----
+    public async Task<List<RemoteDto>> GetRemotesAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<RemoteDto>>($"{Base}/api/remotes", J, ct) ?? new();
+
+    // ---- Covers (control) ----
+    public async Task<CoversResponse?> GetCoversAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<CoversResponse>($"{Base}/api/covers", J, ct);
+
+    /// <summary>POST /api/covers/cmd?uid=&cmd=[&valor=]. cmd: abrir|cerrar|parar|pulsar|posicion|orientar.</summary>
+    public async Task<string> CoverCmdAsync(long uid, string cmd, int? valor = null, CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/covers/cmd?uid={uid}&cmd={Uri.EscapeDataString(cmd)}";
+        if (valor.HasValue) url += $"&valor={valor.Value}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    // ---- Diagnostico ----
+    public async Task<string> HeapAsync(CancellationToken ct = default)
+        => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
+}
