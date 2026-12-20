@@ -35,6 +35,12 @@
                             </Grid>
                             <Label Text="{Binding Addr}" FontSize="12" TextColor="#9CA3AF" />
                             <Label Text="{Binding Readings}" FontSize="13" TextColor="#D1D5DB" />
+                            <HorizontalStackLayout HorizontalOptions="End" Spacing="8" Margin="0,6,0,0">
+                                <Button Text="Guardar" IsVisible="{Binding NotSaved}" Clicked="OnSave"
+                                        BackgroundColor="#2563EB" TextColor="White" HeightRequest="38" Padding="16,0" />
+                                <Button Text="⋯" IsVisible="{Binding Saved}" Clicked="OnManage"
+                                        BackgroundColor="Transparent" TextColor="#9CA3AF" FontSize="20" WidthRequest="44" />
+                            </HorizontalStackLayout>
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>
