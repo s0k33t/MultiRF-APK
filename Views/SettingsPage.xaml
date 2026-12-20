@@ -22,6 +22,14 @@
 
             <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
 
+            <!-- Diagnóstico RX -->
+            <Label Text="Diagnóstico (RX)" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Nivel de señal (RSSI) que oye cada radio ahora mismo. Sirve para ver el ruido de fondo y si llega un mando al pulsarlo (sube el número al pulsar cerca)."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <VerticalStackLayout x:Name="DiagBox" Spacing="10" Margin="0,4,0,0" />
+
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
+
             <!-- Hora y ubicación -->
             <Label Text="Hora y ubicación" FontSize="18" FontAttributes="Bold" />
             <Label x:Name="TimeNow" Text="—" FontSize="13" TextColor="{StaticResource AppMuted}" />
