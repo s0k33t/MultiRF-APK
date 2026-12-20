@@ -38,11 +38,23 @@ public partial class GroupMembersPage : ContentPage
 
             _picks = remotes.Select(r => new MemberPick(r, sel.Contains(r.Id))).ToList();
             List.ItemsSource = _picks;
+            ApplyFamilyLock();   // si ya hay miembros (editar), fija la familia y desactiva los incompatibles
         }
         catch (Exception ex)
         {
             await DisplayAlert("Sin conexión", $"No se pudo cargar los mandos.\n{ex.Message}", "OK");
         }
+    }
+
+    // El primer mando seleccionado fija la familia (movimiento 0/2/3/4 vs un botón).
+    // Mientras haya alguno elegido, los de otra familia quedan deshabilitados (atenuados).
+    void OnPick(object? sender, ToggledEventArgs e) => ApplyFamilyLock();
+
+    void ApplyFamilyLock()
+    {
+        int? active = _picks.FirstOrDefault(p => p.Selected)?.Family;
+        foreach (var p in _picks)
+            p.Enabled = active is null || p.Family == active;
     }
 
     async void OnSave(object? sender, EventArgs e)
