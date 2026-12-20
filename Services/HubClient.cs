@@ -215,6 +215,7 @@ public class HubClient
 
     // ---- Clonado on-demand (captura RF; bloquea hasta 't' s -> cliente con timeout largo) ----
     readonly HttpClient _cap = new() { Timeout = TimeSpan.FromSeconds(40) };
+    readonly HttpClient _ota = new() { Timeout = TimeSpan.FromSeconds(180) };   // subir el .bin por WiFi
 
     public async Task<CloneResult?> CloneAsync(string protoKey, int t, CancellationToken ct = default)
         => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/clone?proto={Uri.EscapeDataString(protoKey)}&t={t}", J, ct);
