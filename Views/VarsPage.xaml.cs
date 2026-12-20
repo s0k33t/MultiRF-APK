@@ -85,7 +85,17 @@ public partial class VarsPage : ContentPage
 
     async void OnCreate(object? sender, EventArgs e)
     {
-        var nm = await DisplayPromptAsync("Nueva variable", "Nombre (nace booleana):");
-        if (!string.IsNullOrWhiteSpace(nm)) { await _hub.CreateVarAsync(nm.Trim()); await Load(); }
+        var nm = await DisplayPromptAsync("Nueva variable", "Nombre:");
+        if (string.IsNullOrWhiteSpace(nm)) return;
+
+        var t = await DisplayActionSheet("Tipo", "Cancelar", null, "On / Off", "Número");
+        if (string.IsNullOrEmpty(t) || t == "Cancelar") return;
+        int type = t == "Número" ? 1 : 0;
+
+        bool persist = await DisplayAlert("Persistencia",
+            "¿Debe sobrevivir al reinicio del hub?", "Persistente", "Volátil");
+
+        await _hub.CreateVarAsync(nm.Trim(), type, persist ? 1 : 0);
+        await Load();
     }
 }
