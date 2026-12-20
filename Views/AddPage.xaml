@@ -10,35 +10,44 @@
         <ToolbarItem Text="Limpiar" Clicked="OnClear" />
     </ContentPage.ToolbarItems>
 
-    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
-        <CollectionView x:Name="List" Margin="12">
-            <CollectionView.Header>
-                <Label Text="Pulsa el botón del mando físico cerca del hub y aparecerá aquí para clonarlo. ¿No sale? Usa «Manual» para darlo de alta a mano."
-                       FontSize="13" TextColor="#9CA3AF" Margin="2,4,2,10" />
-            </CollectionView.Header>
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Nada detectado" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="Pulsa un mando cerca del hub y desliza para refrescar."
-                           FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
-                            StrokeShape="RoundRectangle 12">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                            <VerticalStackLayout VerticalOptions="Center">
-                                <Label Text="{Binding Title}" FontSize="16" TextColor="White" />
-                                <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
-                            </VerticalStackLayout>
-                            <Button Grid.Column="1" Text="Añadir" Clicked="OnAdd" IsEnabled="{Binding Ready}"
-                                    BackgroundColor="#2563EB" TextColor="White" VerticalOptions="Center" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+    <Grid RowDefinitions="Auto,*">
+
+        <HorizontalStackLayout Grid.Row="0" Padding="12,10,12,4" Spacing="10">
+            <Label Text="Banda RX (433):" VerticalOptions="Center" TextColor="#9CA3AF" />
+            <Picker x:Name="BandPicker" SelectedIndexChanged="OnBandChanged" WidthRequest="200" />
+        </HorizontalStackLayout>
+
+        <RefreshView x:Name="Refresh" Grid.Row="1" Refreshing="OnRefresh">
+            <CollectionView x:Name="List" Margin="12,4,12,12">
+                <CollectionView.Header>
+                    <Label Text="Pulsa el botón del mando físico cerca del hub y aparecerá aquí para clonarlo. Si no sale, prueba la otra banda (RTS = 433.42) o usa «Manual»."
+                           FontSize="13" TextColor="#9CA3AF" Margin="2,4,2,10" />
+                </CollectionView.Header>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                        <Label Text="Nada detectado" FontSize="18" HorizontalOptions="Center" />
+                        <Label Text="Pulsa un mando cerca del hub (en la banda correcta) y desliza para refrescar."
+                               FontSize="13" TextColor="Gray" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,4" Padding="14" StrokeThickness="0" BackgroundColor="#1E1E24"
+                                StrokeShape="RoundRectangle 12">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <VerticalStackLayout VerticalOptions="Center">
+                                    <Label Text="{Binding Title}" FontSize="16" TextColor="White" />
+                                    <Label Text="{Binding Sub}" FontSize="12" TextColor="#9CA3AF" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Añadir" Clicked="OnAdd" IsEnabled="{Binding Ready}"
+                                        BackgroundColor="#2563EB" TextColor="White" VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+    </Grid>
 
 </ContentPage>
