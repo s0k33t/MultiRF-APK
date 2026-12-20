@@ -52,4 +52,38 @@ public partial class DevicesPage : ContentPage
     }
 
     async void OnRefresh(object? sender, EventArgs e) => await Load();
+
+    static DeviceVm? Vm(object? sender) => (sender as BindableObject)?.BindingContext as DeviceVm;
+
+    async void OnSave(object? sender, EventArgs e)
+    {
+        if (Vm(sender) is not { } vm) return;
+        var name = await DisplayPromptAsync("Guardar sensor", "Nombre:", initialValue: vm.Addr, maxLength: 23);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        try
+        {
+            await _hub.AddDeviceAsync(vm.Addr, name.Trim(), vm.SourceCode, vm.Dclass);
+            await Load();
+        }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
+    async void OnManage(object? sender, EventArgs e)
+    {
+        if (Vm(sender) is not { } vm) return;
+        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Renombrar", "Borrar");
+        if (a == "Renombrar")
+        {
+            var nn = await DisplayPromptAsync("Renombrar sensor", "Nuevo nombre:", initialValue: vm.Name, maxLength: 23);
+            if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameDeviceAsync(vm.SavedId, nn.Trim()); await Load(); }
+        }
+        else if (a == "Borrar")
+        {
+            if (await DisplayAlert("Borrar sensor", $"¿Borrar \"{vm.Name}\"?", "Borrar", "Cancelar"))
+            {
+                await _hub.DeleteDeviceAsync(vm.SavedId);
+                await Load();
+            }
+        }
+    }
 }
