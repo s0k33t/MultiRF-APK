@@ -48,16 +48,23 @@ public partial class AddPage : ContentPage
         try
         {
             var radios = await _hub.GetRadiosAsync();
-            var r433 = radios.FirstOrDefault(r => r.Id == 0);
-            if (r433?.Bands is { Count: > 0 } bands)
-            {
-                _settingBand = true;
-                _bandHz = bands.Select(b => b.Hz).ToList();
-                BandPicker.ItemsSource = bands.Select(b => b.Label).ToList();
-                var idx = _bandHz.IndexOf(r433.Sel);
-                BandPicker.SelectedIndex = idx >= 0 ? idx : 0;
-                _settingBand = false;
-            }
+            _settingBand = true;
+            _bandHz = new();
+            _bandRadio = new();
+            var labels = new List<string>();
+            int selIndex = 0, k = 0;
+            foreach (var r in radios)
+                foreach (var b in r.Bands ?? new())
+                {
+                    _bandHz.Add(b.Hz);
+                    _bandRadio.Add(r.Id);
+                    labels.Add(b.Label);
+                    if (r.Id == 0 && b.Hz == r.Sel) selIndex = k;   // banda activa del 433
+                    k++;
+                }
+            BandPicker.ItemsSource = labels;
+            BandPicker.SelectedIndex = labels.Count > 0 ? selIndex : -1;
+            _settingBand = false;
         }
         catch { /* si no hay radios, el selector queda vacio; la lista sigue funcionando */ }
     }
