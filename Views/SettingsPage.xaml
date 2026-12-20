@@ -70,6 +70,16 @@
             <Label Text="Reinicia el hub si se queda bloqueado. Tarda unos segundos en volver."
                    FontSize="12" TextColor="{StaticResource AppMuted}" />
 
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
+
+            <!-- Actualizar (OTA) -->
+            <Label Text="Actualizar (OTA)" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Sube el .bin por WiFi. El hub se reinicia al terminar; no cierres la app ni apagues el WiFi durante la subida."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <Button Text="Subir firmware (.bin)" Clicked="OnOtaFw" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
+            <Button Text="Subir web / filesystem (.bin)" Clicked="OnOtaFs" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
+            <Label x:Name="OtaStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
+
         </VerticalStackLayout>
     </ScrollView>
 
