@@ -37,6 +37,12 @@ public class HubClient
     public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
 
+    public async Task<List<BleDto>> GetBleAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<BleDto>>($"{Base}/api/ble", J, ct) ?? new();
+
+    public async Task<List<RfDto>> GetRfAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<List<RfDto>>($"{Base}/api/rf", J, ct) ?? new();
+
     // ---- Diagnostico ----
     public async Task<string> HeapAsync(CancellationToken ct = default)
         => await _http.GetStringAsync($"{Base}/api/hub/heap", ct);
