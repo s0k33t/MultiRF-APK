@@ -250,6 +250,36 @@ public static class RemoteTypes
     };
 }
 
+/// <summary>Catálogo MARCA → MODELO → PROTO, de cara al cliente. Es NUESTRA lista (no la de
+/// Devmel): el cliente busca su marca/modelo y nosotros resolvemos el proto interno. Crece
+/// añadiendo filas. Solo marcas/modelos SOPORTADOS y validados; se añaden más al validarlos.
+/// Verificado contra Devmel (golden vectors) + hardware, dic 2026.</summary>
+public record BrandModel(string Marca, string Modelo, int Proto)
+{
+    public string Display => string.IsNullOrEmpty(Modelo) ? Marca : $"{Marca} · {Modelo}";
+}
+
+public static class BrandCatalog
+{
+    // Ordenado por marca para que el cliente lo escanee fácil. El proto va en cada fila.
+    public static readonly BrandModel[] Items =
+    {
+        new("AOK",        "",                                    6),
+        new("BFT",        "Mitto",                               8),
+        new("Came",       "TOP·EE/EV, TWIN, Vivaldi, Wagner",    5),   // B24 (24 bits). B12 clásico: pendiente
+        new("Cherubini",  "",                                    7),
+        new("Ditec",      "ZEN..C / Tecnics (código fijo)",      3),
+        new("Ditec",      "ZEN (rolling · ZEN1/2/4)",            10),
+        new("Enjoy Motors","",                                   2),
+        new("Eurotronic", "Otello / EOS",                        11),
+        new("Eurotronic", "MIK",                                 12),
+        new("Nice",       "FloR-S (Era, Plano, ON…)",            1),
+        new("Somfy",      "RTS",                                 0),
+        new("Somfy",      "io (868)",                            9),
+        new("V2",         "Phoenix / Handy (Able)",              4),
+    };
+}
+
 /// <summary>Vista de un mando para la lista (nombre + nombre de protocolo).</summary>
 public class RemoteVm
 {
