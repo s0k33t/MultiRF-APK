@@ -117,10 +117,14 @@ public class RuleEditPage : ContentPage
                 Sec = r.Sec,
             };
             foreach (var t in r.Trig ?? new())
-                _d.Trig.Add(new TrigRow { S = t.S, O = t.O, R = t.R, Aux = t.A, Thr = t.Thr, Hyst = t.Hyst });
+                _d.Trig.Add(new TrigRow { S = t.S, O = t.O,
+                    R = t.S == SRC_SIGNAL ? ((t.R & 0xFF) | (t.A << 8)) : t.R,   // señal: R = dev_id|(métrica<<8)
+                    Aux = t.A, Thr = t.Thr, Hyst = t.Hyst });
             if (r.Cond != null && r.Cond.Count > 0)
                 foreach (var c in r.Cond[0])
-                    _d.Cond.Add(new CondRow { S = c.S, O = c.O, R = c.R, Thr = c.Thr, Thr2 = c.Thr2 });
+                    _d.Cond.Add(new CondRow { S = c.S, O = c.O,
+                        R = c.S == SRC_SIGNAL ? ((c.R & 0xFF) | ((c.N >> 1) << 8)) : c.R,   // señal: métrica en bits altos de N
+                        Thr = c.Thr, Thr2 = c.Thr2 });
             foreach (var a in r.Then ?? new())
                 _d.Then.Add(new ActRow { T = a.T, R = a.R, C = a.C, V = a.V });
             foreach (var a in r.Else ?? new())
