@@ -412,7 +412,7 @@ public class RuleEditPage : ContentPage
     (int s, int r)? FirstSrc()
     {
         if (_vars.Count > 0) return (SRC_VAR, _vars[0].Id);
-        if (_signals.Count > 0) return (SRC_SIGNAL, _signals[0].DevId);
+        if (_signals.Count > 0) return (SRC_SIGNAL, _signals[0].RefKey);
         return null;
     }
     (int t, int r)? FirstTgt()
