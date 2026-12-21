@@ -7,22 +7,32 @@ namespace MultiRfApp.Views;
 public partial class AddManualPage : ContentPage
 {
     readonly HubClient _hub;
-    List<int> _kindVals = new();   // valores de kind permitidos para el proto actual (paralelo al picker)
+    List<int> _kindVals = new();    // valores de kind permitidos para el proto actual (paralelo al picker)
+    List<int> _protoVals = new();   // proto interno de cada entrada del catálogo (paralelo a ProtoPicker)
 
     public AddManualPage(HubClient hub)
     {
         InitializeComponent();
         _hub = hub;
 
-        ProtoPicker.ItemsSource = ProtoNames.All.ToList();   // índice == número de proto (0..12)
+        // El cliente elige MARCA · MODELO; nosotros resolvemos el proto interno por detrás.
+        _protoVals = BrandCatalog.Items.Select(i => i.Proto).ToList();
+        ProtoPicker.ItemsSource = BrandCatalog.Items.Select(i => i.Display).ToList();
         BtnPicker.ItemsSource = new List<string> { "B1", "B2" };
         BtnPicker.SelectedIndex = 0;
 
-        ProtoPicker.SelectedIndex = 0;   // RTS -> dispara OnProtoChanged -> rellena kinds
+        ProtoPicker.SelectedIndex = 0;   // dispara OnProtoChanged -> rellena kinds
         ApplyProto();
     }
 
-    int Proto => ProtoPicker.SelectedIndex < 0 ? 0 : ProtoPicker.SelectedIndex;
+    int Proto
+    {
+        get
+        {
+            var i = ProtoPicker.SelectedIndex;
+            return (i >= 0 && i < _protoVals.Count) ? _protoVals[i] : 0;
+        }
+    }
 
     int Kind
     {
