@@ -161,11 +161,23 @@ public record RuleActDto(int T, int R, int C, double V);
 /// <summary>GET /api/signals -> sensores guardados (para los desplegables del editor).</summary>
 public record SignalDto(
     [property: JsonPropertyName("dev_id")] int DevId,
+    [property: JsonPropertyName("metric")] int Metric,
     string Name,
     int Tipo,
     bool Valida,
     double Valor,
-    string? Unidad);
+    string? Unidad)
+{
+    /// <summary>Etiqueta para el editor: el dato concreto del sensor (0=clase, 1=humedad, 2=batería).</summary>
+    public string Label => Metric switch
+    {
+        1 => $"{Name} · humedad",
+        2 => $"{Name} · batería",
+        _ => Name,
+    };
+    /// <summary>Clave compuesta que guarda la regla en su 'ref': dev_id (byte bajo) + métrica (byte alto).</summary>
+    public int RefKey => (DevId & 0xFF) | (Metric << 8);
+}
 
 /// <summary>GET /api/groups -> lista. members = ids de mando (1..255).</summary>
 public record GroupDto(int Id, string Name, int Count, List<int> Members);
