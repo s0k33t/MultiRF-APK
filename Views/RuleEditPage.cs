@@ -469,8 +469,9 @@ public class RuleEditPage : ContentPage
             bool isTime = t.S == SRC_CLOCK || t.S == SRC_ASTRO;
             p.Add($"t{i}s={t.S}");
             p.Add($"t{i}o={(isTime ? OP_AT : t.O)}");
-            p.Add($"t{i}r={t.R}");
-            p.Add($"t{i}a={t.Aux}");
+            // SRC_SIGNAL: R lleva dev_id|(métrica<<8); el firmware quiere ref=dev_id y la métrica en aux.
+            p.Add($"t{i}r={(t.S == SRC_SIGNAL ? (t.R & 0xFF) : t.R)}");
+            p.Add($"t{i}a={(t.S == SRC_SIGNAL ? (t.R >> 8) : t.Aux)}");
             p.Add($"t{i}h={N(t.Thr)}");
             p.Add($"t{i}y={N(t.Hyst)}");
         }
