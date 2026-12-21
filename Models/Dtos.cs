@@ -176,8 +176,10 @@ public record VarDto(int Id, string Name, int Type, int Persist, double Value);
 /// <summary>Nombres de protocolo (enum 0..12 del firmware) para badges y selector.</summary>
 public static class ProtoNames
 {
+    // Etiquetas de CARA AL CLIENTE (no el nombre interno del chip/proto). Índice == proto 0..12.
+    // El cliente no sabe que su mando lleva un HCS101/MIK/Gol4 dentro; ve la marca/modelo.
     static readonly string[] N =
-        { "RTS", "FloR-S", "Enjoy", "Ditec", "V2", "Came", "AOK", "Cherubini", "BFT", "io", "Gol4", "HCS101", "MIK" };
+        { "Somfy RTS", "Nice FloR-S", "Enjoy", "Ditec ZEN·C", "V2 Phoenix", "Came", "AOK", "Cherubini", "BFT", "Somfy io", "Ditec ZEN", "Otello", "MIK" };
     public static string Of(int p) => (p >= 0 && p < N.Length) ? N[p] : $"proto{p}";
     public static IReadOnlyList<string> All => N;
 
