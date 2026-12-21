@@ -9,8 +9,8 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="14">
 
-            <Label Text="Protocolo" FontSize="13" TextColor="{StaticResource AppMuted}" />
-            <Picker x:Name="ProtoPicker" Title="Protocolo" SelectedIndexChanged="OnProtoChanged" />
+            <Label Text="Marca / modelo" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Picker x:Name="ProtoPicker" Title="Marca / modelo" SelectedIndexChanged="OnProtoChanged" />
 
             <Label Text="Nombre" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Entry x:Name="NameEntry" Placeholder="puerta garaje" MaxLength="23" />
