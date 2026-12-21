@@ -485,8 +485,9 @@ public class RuleEditPage : ContentPage
                 var c = _d.Cond[t];
                 p.Add($"c0_{t}s={c.S}");
                 p.Add($"c0_{t}o={c.O}");
-                p.Add($"c0_{t}r={c.R}");
-                p.Add($"c0_{t}x=0");
+                // SRC_SIGNAL: R = dev_id|(métrica<<8); firmware quiere ref=dev_id y la métrica en bits altos de x (bit0 = NOT, aquí 0).
+                p.Add($"c0_{t}r={(c.S == SRC_SIGNAL ? (c.R & 0xFF) : c.R)}");
+                p.Add($"c0_{t}x={(c.S == SRC_SIGNAL ? ((c.R >> 8) << 1) : 0)}");
                 p.Add($"c0_{t}t={N(c.Thr)}");
                 p.Add($"c0_{t}u={N(c.Thr2)}");
             }
