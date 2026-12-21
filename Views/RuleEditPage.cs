@@ -543,7 +543,7 @@ public class RuleEditPage : ContentPage
     int SrcTypeOf(int s, int r)
     {
         if (s == SRC_VAR) return _vars.FirstOrDefault(v => v.Id == r)?.Type ?? 0;
-        if (s == SRC_SIGNAL) return _signals.FirstOrDefault(x => x.DevId == r)?.Tipo ?? 0;
+        if (s == SRC_SIGNAL) return _signals.FirstOrDefault(x => x.DevId == (r & 0xFF) && x.Metric == (r >> 8))?.Tipo ?? 0;
         return 0;
     }
     bool HasTimeTrig() => _d.Trig.Any(t => t.S == SRC_CLOCK || t.S == SRC_ASTRO);
