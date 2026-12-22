@@ -239,7 +239,7 @@ public class RuleEditPage : ContentPage
     {
         var box = new VerticalStackLayout { Spacing = 8 };
         var head = Cols2();
-        head.Add(SrcPicker(TrigSrcOpts(), t.S, t.R, (s, r) =>
+        head.Add(SrcCascade(new[] { SRC_SIGNAL, SRC_REMOTE, SRC_VAR, SRC_CLOCK, SRC_ASTRO }, t.S, t.R, (s, r) =>
         {
             var oldKind = TrigKind(t);
             t.S = s; t.R = r;
