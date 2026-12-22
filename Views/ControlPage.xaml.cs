@@ -16,17 +16,20 @@ namespace MultiRfApp.Views;
 [QueryProperty(nameof(RemoteName), "name")]
 [QueryProperty(nameof(KindStr), "kind")]
 [QueryProperty(nameof(ProtoStr), "proto")]
+[QueryProperty(nameof(GrpStr), "grp")]
 public partial class ControlPage : ContentPage
 {
     readonly HubClient _hub;
     int _remoteId, _kind, _proto;
     long _coverUid;
     bool _isCover;
+    bool _isGroup;
     string _caps = "";
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
     public string ProtoStr { set { int.TryParse(value, out _proto); } }
+    public string GrpStr { set { _isGroup = value == "1"; } }
     public string RemoteName { set { Title = Uri.UnescapeDataString(value ?? "Control"); } }
 
     public ControlPage(HubClient hub)
@@ -38,6 +41,7 @@ public partial class ControlPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_isGroup) { Status.Text = "Grupo"; BuildPad(); return; }  // grupo: sin cover; up/stop/down por /api/groups/tx
         await ResolveCover();  // primero el cover -> uid + caps
         BuildPad();            // el pad usa kind/proto (layout) y caps (comando)
     }
@@ -162,6 +166,13 @@ public partial class ControlPage : ContentPage
 
     async Task Send(string cmd)
     {
+        if (_isGroup)
+        {
+            string g = cmd == "abrir" ? "up" : cmd == "cerrar" ? "down" : "stop";
+            try { Status.Text = await _hub.GroupTxAsync(_remoteId, g); }
+            catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+            return;
+        }
         if (!_isCover) { Status.Text = "Sin cover: envío pendiente (/tx local)."; return; }
         try { Status.Text = await _hub.CoverCmdAsync(_coverUid, cmd); }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
