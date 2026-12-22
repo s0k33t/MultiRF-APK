@@ -349,11 +349,10 @@ public class RuleEditPage : ContentPage
     {
         var box = new VerticalStackLayout { Spacing = 8 };
         var head = Cols2();
-        head.Add(SrcPicker(TgtOpts(), a.T, a.R, (tt, r) =>
+        head.Add(TgtCascade(a.T, a.R, (tt, r) =>
         {
-            bool wasVar = a.T == ACT_VAR;
             a.T = tt; a.R = r;
-            if ((a.T == ACT_VAR) != wasVar) Build();   // cambia la forma (cmd <-> valor)
+            Build();   // reconstruye el 2º picker de la cascada y la forma (cmd <-> valor)
         }));
         var x = XButton(() => { list.Remove(a); Build(); }); Grid.SetColumn(x, 1); head.Add(x);
         box.Add(head);
