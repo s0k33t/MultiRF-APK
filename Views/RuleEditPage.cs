@@ -309,7 +309,7 @@ public class RuleEditPage : ContentPage
     {
         var box = new VerticalStackLayout { Spacing = 8 };
         var head = Cols2();
-        head.Add(SrcPicker(CondSrcOpts(), c.S, c.R, (s, r) =>
+        head.Add(SrcCascade(new[] { SRC_SIGNAL, SRC_VAR, SRC_CLOCK }, c.S, c.R, (s, r) =>
         {
             bool wasClock = c.S == SRC_CLOCK;
             c.S = s; c.R = r;
