@@ -24,8 +24,16 @@ public partial class RemotesPage : ContentPage
     {
         try
         {
-            var remotes = await _hub.GetRemotesAsync();
-            List.ItemsSource = remotes.Select(r => new RemoteVm(r)).ToList();
+            // Mandos y grupos en la MISMA lista: los grupos primero (badge "Grupo"), luego los
+            // mandos. Asi se controla un grupo desde aqui sin ir a la pestaña de Grupos.
+            var remotesTask = _hub.GetRemotesAsync();
+            var groupsTask = _hub.GetGroupsAsync();
+            await Task.WhenAll(remotesTask, groupsTask);
+
+            var items = new List<RemoteListItemVm>();
+            items.AddRange(groupsTask.Result.Select(g => new RemoteListItemVm(g)));
+            items.AddRange(remotesTask.Result.Select(r => new RemoteListItemVm(r)));
+            List.ItemsSource = items;
         }
         catch (Exception ex)
         {
@@ -41,16 +49,20 @@ public partial class RemotesPage : ContentPage
 
     async void OnSelect(object? sender, SelectionChangedEventArgs e)
     {
-        if (e.CurrentSelection.FirstOrDefault() is RemoteVm vm)
+        if (e.CurrentSelection.FirstOrDefault() is RemoteListItemVm vm)
         {
             if (sender is CollectionView cv) cv.SelectedItem = null;   // permite re-tocar el mismo
-            await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
+            if (vm.IsGroup)
+                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind=0&proto=0&grp=1");
+            else
+                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
         }
     }
 
     async void OnMenu(object? sender, EventArgs e)
     {
-        if ((sender as BindableObject)?.BindingContext is not RemoteVm vm) return;
+        if ((sender as BindableObject)?.BindingContext is not RemoteListItemVm vm) return;
+        if (vm.IsGroup) return;   // los grupos se gestionan en su pestaña; aqui solo se controlan
         var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Renombrar", "Borrar");
         if (a == "Renombrar")
         {
