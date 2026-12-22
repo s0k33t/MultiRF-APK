@@ -23,9 +23,10 @@
                             <Label Text="{Binding Name}" FontSize="17" TextColor="{StaticResource AppText}" VerticalOptions="Center" />
                             <Border Grid.Column="1" Padding="8,3" BackgroundColor="{Binding BadgeColor}" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 8" VerticalOptions="Center">
-                                <Label Text="{Binding ProtoName}" FontSize="12" TextColor="White" />
+                                <Label Text="{Binding BadgeText}" FontSize="12" TextColor="White" />
                             </Border>
                             <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44" VerticalOptions="Center"
+                                    IsVisible="{Binding ShowMenu}"
                                     BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
                         </Grid>
                     </Border>
