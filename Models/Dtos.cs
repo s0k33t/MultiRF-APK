@@ -311,6 +311,45 @@ public class RemoteVm
     }
 }
 
+/// <summary>Fila de la lista de Mandos: un MANDO (tap -> control; menu renombrar/borrar) o un
+/// GRUPO (badge "Grupo"; tap -> control de grupo up/stop/down). La gestion de grupos
+/// (miembros/renombrar/borrar) sigue en la pestaña de Grupos; aqui el grupo solo se controla. </summary>
+public class RemoteListItemVm
+{
+    public int Id { get; }
+    public string Name { get; }
+    public int Kind { get; }
+    public int Proto { get; }
+    public bool IsGroup { get; }
+    public string BadgeText { get; }
+    public Color BadgeColor { get; }
+    public bool ShowMenu { get; }
+
+    public RemoteListItemVm(RemoteDto d)
+    {
+        Id = d.Id;
+        Name = string.IsNullOrWhiteSpace(d.Name) ? $"Mando {d.Id}" : d.Name;
+        Kind = d.Kind;
+        Proto = d.Proto;
+        IsGroup = false;
+        BadgeText = ProtoNames.Of(d.Proto);
+        BadgeColor = ProtoPalette.Of(d.Proto);
+        ShowMenu = true;
+    }
+
+    public RemoteListItemVm(GroupDto g)
+    {
+        Id = g.Id;
+        Name = string.IsNullOrWhiteSpace(g.Name) ? $"Grupo {g.Id}" : g.Name;
+        Kind = 0;          // un grupo es subir/stop/bajar (como kind 0)
+        Proto = -1;
+        IsGroup = true;
+        BadgeText = "Grupo";
+        BadgeColor = Color.FromArgb("#455A64");   // azul-gris, distinto de los badges de protocolo
+        ShowMenu = false;  // sin menu aqui; la gestion del grupo vive en la pestaña de Grupos
+    }
+}
+
 /// <summary>Vista de un mando detectado pasivamente (candidato a clonar).</summary>
 public class RfRemoteVm
 {
