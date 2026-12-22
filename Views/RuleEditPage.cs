@@ -341,7 +341,11 @@ public class RuleEditPage : ContentPage
                 : new (int, string)[] { (OP_IS_ON, "está ON"), (OP_IS_OFF, "está OFF") };
             if (!ops.Any(o => o.Item1 == c.O)) c.O = ops[0].Item1;
             box.Add(ValuePicker(ops, c.O, o => c.O = o));
-            if (type == 1) box.Add(NumEntry(c.Thr, "valor", false, d => c.Thr = d));
+            if (type == 1)
+            {
+                box.Add(NumEntry(c.Thr, "valor", false, d => c.Thr = d));
+                box.Add(Sub("Valor con el que se compara. Es un filtro de nivel (se cumple mientras dure), por eso no lleva histéresis."));
+            }
         }
         return RowBox(box);
     }
