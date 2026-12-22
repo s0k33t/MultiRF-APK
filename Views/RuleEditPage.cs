@@ -744,6 +744,45 @@ public class RuleEditPage : ContentPage
         return 0;   // CLOCK / ASTRO
     }
 
+    // Cascada para el DESTINO de una acción: Tipo (Mando/Grupo/Variable) -> Cuál.
+    View TgtCascade(int curT, int curR, Action<int, int> onSel)
+    {
+        var box = new VerticalStackLayout { Spacing = 6 };
+        string CatLabel(int t) => t switch { ACT_REMOTE => "Mando", ACT_GROUP => "Grupo", ACT_VAR => "Variable", _ => "?" };
+
+        var cats = new[] { ACT_REMOTE, ACT_GROUP, ACT_VAR };
+        var avail = cats.Where(t =>
+            (t == ACT_REMOTE && _remotes.Count > 0) ||
+            (t == ACT_GROUP  && _groups.Count  > 0) ||
+            (t == ACT_VAR    && _vars.Count    > 0)).ToList();
+        if (avail.Count == 0) return box;
+
+        int curCat = avail.Contains(curT) ? curT : avail[0];
+        var pTipo = NewPicker();
+        foreach (var t in avail) pTipo.Items.Add(CatLabel(t));
+        pTipo.SelectedIndex = avail.IndexOf(curCat);
+        pTipo.SelectedIndexChanged += (o, e) =>
+        {
+            if (_building || pTipo.SelectedIndex < 0) return;
+            int nt = avail[pTipo.SelectedIndex];
+            if (nt != curCat) onSel(nt, DefaultTgtRefFor(nt));
+        };
+        box.Add(pTipo);
+
+        if (curCat == ACT_REMOTE)     box.Add(ValuePicker(_remotes.Select(m => (m.Id, m.Name)).ToList(), curR, r => onSel(ACT_REMOTE, r)));
+        else if (curCat == ACT_GROUP) box.Add(ValuePicker(_groups.Select(g => (g.Id, g.Name)).ToList(),  curR, r => onSel(ACT_GROUP, r)));
+        else if (curCat == ACT_VAR)   box.Add(ValuePicker(_vars.Select(v => (v.Id, v.Name)).ToList(),    curR, r => onSel(ACT_VAR, r)));
+        return box;
+    }
+
+    int DefaultTgtRefFor(int t)
+    {
+        if (t == ACT_REMOTE) return _remotes.Count > 0 ? _remotes[0].Id : 0;
+        if (t == ACT_GROUP)  return _groups.Count  > 0 ? _groups[0].Id  : 0;
+        if (t == ACT_VAR)    return _vars.Count    > 0 ? _vars[0].Id    : 0;
+        return 0;
+    }
+
     // ============================ util ============================
     static TimeSpan MinToTime(int m) { m = ((m % 1440) + 1440) % 1440; return TimeSpan.FromMinutes(m); }
     static string MinToHHMM(int m) { m = ((m % 1440) + 1440) % 1440; return $"{m / 60:D2}:{m % 60:D2}"; }
