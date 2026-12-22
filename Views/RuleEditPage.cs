@@ -300,6 +300,7 @@ public class RuleEditPage : ContentPage
                 var hys = NumEntry(t.Hyst, "histéresis", false, d => t.Hyst = d);
                 g.Add(thr); Grid.SetColumn(hys, 1); g.Add(hys);
                 box.Add(g);
+                box.Add(Sub("Izq. umbral (valor al que dispara) · dcha. histéresis (margen para no re-disparar si oscila; 0 = sin margen)."));
             }
         }
         return RowBox(box);
