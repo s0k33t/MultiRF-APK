@@ -664,6 +664,86 @@ public class RuleEditPage : ContentPage
         return p;
     }
 
+    // Picker de fuente EN CASCADA: Tipo -> Elemento -> (Atributo, solo sensores multi-dato).
+    // Sustituye a la lista plana (que crecía muchísimo). Llama a onSel(s, r) igual que SrcPicker;
+    // para señales, r = RefKey (dev_id|metric<<8). Sin estado: se reconstruye desde (curS,curR).
+    View SrcCascade(int[] cats, int curS, int curR, Action<int, int> onSel)
+    {
+        var box = new VerticalStackLayout { Spacing = 6 };
+
+        string CatLabel(int s) => s switch
+        {
+            SRC_SIGNAL => "Sensor",
+            SRC_REMOTE => "Mando",
+            SRC_VAR    => "Variable",
+            SRC_CLOCK  => "Hora del día",
+            SRC_ASTRO  => "Amanecer / Atardecer",
+            _          => "?",
+        };
+
+        // 1) TIPO: solo categorías con contenido (Hora/Astro siempre disponibles).
+        var avail = cats.Where(s =>
+            s == SRC_CLOCK || s == SRC_ASTRO ||
+            (s == SRC_VAR    && _vars.Count    > 0) ||
+            (s == SRC_SIGNAL && _signals.Count > 0) ||
+            (s == SRC_REMOTE && _remotes.Count > 0)).ToList();
+        if (avail.Count == 0) return box;
+
+        int curCat = avail.Contains(curS) ? curS : avail[0];
+        var pTipo = NewPicker();
+        foreach (var s in avail) pTipo.Items.Add(CatLabel(s));
+        pTipo.SelectedIndex = avail.IndexOf(curCat);
+        pTipo.SelectedIndexChanged += (o, e) =>
+        {
+            if (_building || pTipo.SelectedIndex < 0) return;
+            int ns = avail[pTipo.SelectedIndex];
+            if (ns != curCat) onSel(ns, DefaultRefFor(ns));   // commit al 1er elemento de la categoría
+        };
+        box.Add(pTipo);
+
+        // 2) ELEMENTO (+3 ATRIBUTO) según la categoría elegida.
+        if (curCat == SRC_VAR)
+        {
+            var items = _vars.Select(v => (v.Id, v.Name)).ToList();
+            box.Add(ValuePicker(items, curR, r => onSel(SRC_VAR, r)));
+        }
+        else if (curCat == SRC_REMOTE)
+        {
+            var items = _remotes.Select(m => (m.Id, m.Name)).ToList();
+            box.Add(ValuePicker(items, curR, r => onSel(SRC_REMOTE, r)));
+        }
+        else if (curCat == SRC_SIGNAL)
+        {
+            int curDev = curR & 0xFF, curMetric = curR >> 8;
+            var devs = _signals.Select(s => s.DevId).Distinct().ToList();
+            if (!devs.Contains(curDev) && devs.Count > 0) { curDev = devs[0]; curMetric = 0; }
+            var devItems = devs.Select(id => (id, _signals.First(s => s.DevId == id).Name)).ToList();
+            box.Add(ValuePicker(devItems, curDev, id => onSel(SRC_SIGNAL, id & 0xFF)));   // cambiar de sensor -> métrica 0
+
+            var mets = _signals.Where(s => s.DevId == curDev).Select(s => s.Metric).Distinct().OrderBy(m => m).ToList();
+            if (mets.Count > 1)
+            {
+                string MetLabel(int m) => m == 1 ? "Humedad" : m == 2 ? "Batería"
+                    : (_signals.FirstOrDefault(s => s.DevId == curDev && s.Metric == 0)?.Tipo == 0 ? "Estado" : "Temperatura");
+                if (!mets.Contains(curMetric)) curMetric = mets[0];
+                var metItems = mets.Select(m => (m, MetLabel(m))).ToList();
+                box.Add(ValuePicker(metItems, curMetric, m => onSel(SRC_SIGNAL, (curDev & 0xFF) | (m << 8))));
+            }
+        }
+        // SRC_CLOCK / SRC_ASTRO: sin 2º picker (la propia fila añade sus controles de hora/astro).
+
+        return box;
+    }
+
+    // 1er elemento por defecto de una categoría (para cuando se cambia el Tipo).
+    int DefaultRefFor(int s)
+    {
+        if (s == SRC_VAR)    return _vars.Count    > 0 ? _vars[0].Id      : 0;
+        if (s == SRC_SIGNAL) return _signals.Count > 0 ? _signals[0].RefKey : 0;
+        if (s == SRC_REMOTE) return _remotes.Count > 0 ? _remotes[0].Id   : 0;
+        return 0;   // CLOCK / ASTRO
+    }
+
     // ============================ util ============================
     static TimeSpan MinToTime(int m) { m = ((m % 1440) + 1440) % 1440; return TimeSpan.FromMinutes(m); }
     static string MinToHHMM(int m) { m = ((m % 1440) + 1440) % 1440; return $"{m / 60:D2}:{m % 60:D2}"; }
