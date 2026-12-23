@@ -34,6 +34,15 @@ public record CoverDto(
     [property: JsonPropertyName("pos_dudosa")] bool PosDudosa,
     [property: JsonPropertyName("leido_hace_s")] long LeidoHaceS);
 
+/// <summary>POST /api/covers/refrescar -> posicion real leida por radio (io).</summary>
+public record CoverRefreshDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("msg")] string Msg,
+    [property: JsonPropertyName("pos")] int Pos,
+    [property: JsonPropertyName("tilt")] int Tilt,
+    [property: JsonPropertyName("pos_dudosa")] bool PosDudosa,
+    [property: JsonPropertyName("leido_hace_s")] long LeidoHaceS);
+
 /// <summary>GET /api/devices -> sensores GUARDADOS (con lectura en vivo adjunta si la hay).</summary>
 public record DeviceDto(
     int Id,
