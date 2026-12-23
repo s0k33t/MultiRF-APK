@@ -45,6 +45,37 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- Ajustes por mando (contador rolling + enlace) ----
+    /// <summary>POST /api/remotes/rolling?id=&rolling= -> fija el contador rolling del mando.</summary>
+    public async Task<string> SetRollingAsync(int id, long rolling, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/remotes/rolling?id={id}&rolling={rolling}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
+    /// <summary>POST /api/remotes/link?id=[&reps=][&txpower=][&foff=] -> ajustes de enlace por mando.</summary>
+    public async Task<string> SetLinkAsync(int id, int? reps = null, int? txpower = null, int? foff = null, CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/remotes/link?id={id}";
+        if (reps.HasValue) url += $"&reps={reps.Value}";
+        if (txpower.HasValue) url += $"&txpower={txpower.Value}";
+        if (foff.HasValue) url += $"&foff={foff.Value}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
+    /// <summary>POST /api/covers/refrescar?uid= -> pregunta la posicion real por radio (io; bloquea ~6 s).</summary>
+    public async Task<CoverRefreshDto?> RefreshCoverAsync(long uid, CancellationToken ct = default)
+    {
+        using var resp = await _cap.PostAsync($"{Base}/api/covers/refrescar?uid={uid}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<CoverRefreshDto>(body, J);
+    }
+
     // ---- Dispositivos (sensores de entrada) ----
     public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
