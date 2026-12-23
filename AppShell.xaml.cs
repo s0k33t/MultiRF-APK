@@ -13,6 +13,7 @@ public partial class AppShell : Shell
 
         // Sub-vistas con navegacion push (apilan sobre el tab actual: flecha de volver + back Android).
         Routing.RegisterRoute("control", typeof(ControlPage));    // tocar un mando -> control
+        Routing.RegisterRoute("remotesettings", typeof(RemoteSettingsPage)); // Mandos ⋯ -> ajustes avanzados
         Routing.RegisterRoute("ruleedit", typeof(RuleEditPage));  // Automatizaciones -> editor
         Routing.RegisterRoute("freq", typeof(FreqPage));          // Ajustes -> frecuencia
 
