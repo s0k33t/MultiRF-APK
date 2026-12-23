@@ -292,25 +292,6 @@ public static class BrandCatalog
     };
 }
 
-/// <summary>Vista de un mando para la lista (nombre + nombre de protocolo).</summary>
-public class RemoteVm
-{
-    public int Id { get; }
-    public string Name { get; }
-    public int Kind { get; }
-    public int Proto { get; }
-    public string ProtoName { get; }
-    public Color BadgeColor => ProtoPalette.Of(Proto);
-    public RemoteVm(RemoteDto d)
-    {
-        Id = d.Id;
-        Name = string.IsNullOrWhiteSpace(d.Name) ? $"Mando {d.Id}" : d.Name;
-        Kind = d.Kind;
-        Proto = d.Proto;
-        ProtoName = ProtoNames.Of(d.Proto);
-    }
-}
-
 /// <summary>Fila de la lista de Mandos: un MANDO (tap -> control; menu renombrar/borrar) o un
 /// GRUPO (badge "Grupo"; tap -> control de grupo up/stop/down). La gestion de grupos
 /// (miembros/renombrar/borrar) sigue en la pestaña de Grupos; aqui el grupo solo se controla. </summary>
