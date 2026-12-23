@@ -90,6 +90,26 @@ public class HubClient
         return JsonSerializer.Deserialize<CoverRefreshDto>(body, J);
     }
 
+    // ---- io: actuador asociado + descubrimiento (posición) ----
+    /// <summary>GET /api/io/act?src=<hex> -> actuador io asociado + última lectura.</summary>
+    public async Task<IoActDto?> IoActAsync(string serialHex, CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<IoActDto>($"{Base}/api/io/act?src={Uri.EscapeDataString(serialHex)}", J, ct);
+
+    /// <summary>POST /api/io/act/leer?src=&leer=0|1 -> preferencia "leer posición al abrir".</summary>
+    public async Task<string> IoActLeerAsync(string serialHex, bool leer, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/io/act/leer?src={Uri.EscapeDataString(serialHex)}&leer={(leer ? 1 : 0)}", null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
+    /// <summary>POST /api/io/descubrir?src= -> abre programación, descubre y asocia el actuador. Bloquea ~30 s (cliente _cap).</summary>
+    public async Task<IoDescubrirDto?> IoDescubrirAsync(string serialHex, CancellationToken ct = default)
+    {
+        using var resp = await _cap.PostAsync($"{Base}/api/io/descubrir?src={Uri.EscapeDataString(serialHex)}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<IoDescubrirDto>(body, J);
+    }
+
     // ---- Dispositivos (sensores de entrada) ----
     public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
