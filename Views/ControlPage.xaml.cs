@@ -28,6 +28,7 @@ public partial class ControlPage : ContentPage
     int _pos = -1, _tilt = -1;
     bool _canReadPos;
     Slider? _posSlider, _tiltSlider;
+    int _secs;   // item 1: tiempo de pulsación (0-10 s) que el hub aplica a abrir/cerrar/parar (installer; oculto para cliente)
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -103,12 +104,14 @@ public partial class ControlPage : ContentPage
         else if (_kind == 1)
         {
             Pad.Children.Add(MakeButton("Pulsar", "#1565C0", openCmd));
+            if (openCmd == "abrir") AddPulseSlider();   // 'pulsar' es momentáneo: el hub ignora secs ahí
         }
         else
         {
             Pad.Children.Add(MakeButton("▲ Subir", "#2E7D32", "abrir"));
             Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
             Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
+            AddPulseSlider();
         }
     }
 
@@ -187,6 +190,18 @@ public partial class ControlPage : ContentPage
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
 
+    // item 1: slider de tiempo de pulsación. El hub aplica el tiempo a abrir/cerrar/parar
+    // (valor = segundos, 0-10). Solo donde hay botones que mantener; se ocultará para cliente.
+    void AddPulseSlider()
+    {
+        var lbl = new Label { Text = "Tiempo de pulsación: 0 s", FontSize = 13, TextColor = Colors.Gray, Margin = new Thickness(0, 14, 0, 0) };
+        var sl = new Slider { Minimum = 0, Maximum = 10, Value = 0 };
+        sl.ValueChanged += (_, e) => { _secs = (int)e.NewValue; lbl.Text = $"Tiempo de pulsación: {_secs} s"; };
+        Pad.Children.Add(lbl);
+        Pad.Children.Add(sl);
+        Pad.Children.Add(new Label { Text = "0 = pulsación corta. Más = mantiene la orden ese tiempo.", FontSize = 11, TextColor = Colors.Gray });
+    }
+
     Button MakeButton(string text, string colorHex, string cmd)
     {
         var b = new Button
@@ -211,7 +226,12 @@ public partial class ControlPage : ContentPage
             return;
         }
         if (!_isCover) { Status.Text = "Sin cover: envío pendiente (/tx local)."; return; }
-        try { Status.Text = await _hub.CoverCmdAsync(_coverUid, cmd); }
+        try
+        {
+            bool timed = _secs > 0 && (cmd == "abrir" || cmd == "cerrar" || cmd == "parar");
+            Status.Text = timed ? await _hub.CoverCmdAsync(_coverUid, cmd, _secs)
+                                : await _hub.CoverCmdAsync(_coverUid, cmd);
+        }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
 
