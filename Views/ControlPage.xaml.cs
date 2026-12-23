@@ -248,8 +248,30 @@ public partial class ControlPage : ContentPage
                 AddProgBtn(box, "Programar", "prog", rep: 10);
                 hint = "Pon el cuadro en aprendizaje y pulsa Programar.";
                 break;
-            case 9:  // Somfy io: emparejado 1W, camino propio (pendiente)
-                box.Children.Add(new Label { Text = "Emparejado io (1W): pendiente de portar.", FontSize = 12, TextColor = Colors.Gray });
+            case 9:  // Somfy io (868): emparejado 1W. Va por /api/remotes/tx -> io_prog_saved_api.
+                if (_kind == 1)  // Keygo (garaje/cancela): una sola secuencia
+                {
+                    AddProgBtn(box, "Prog", "prog_corto");
+                    hint = "Pon el motor en aprendizaje (pulsación corta de su botón PROG, LED fijo) y pulsa Prog. Tarda ~2 s.";
+                }
+                else if (_kind == 2 || _kind == 3 || _kind == 4)
+                {
+                    AddProgBtn(box, "Prog", "prog_corto");
+                    AddProgBtn(box, "Prog largo", "prog_largo");
+                    AddProgBtn(box, "■ Stop largo · guarda MY", "stop_largo");
+                    hint = "Prog: graba este mando (motor en aprendizaje). Prog largo: el motor acepta el próximo mando. Stop largo: guarda la posición actual como MY (llévala antes con el slider).";
+                }
+                else  // persiana io normal (kind 0)
+                {
+                    AddProgBtn(box, "Prog", "prog_corto");
+                    AddProgBtn(box, "Prog largo", "prog_largo");
+                    AddProgBtn(box, "■ Stop largo · guarda MY", "stop_largo");
+                    AddProgBtn(box, "▲+▼", "updown");
+                    AddProgBtn(box, "▲+▼ largo", "updown_largo");
+                    AddProgBtn(box, "■+▲", "stopup");
+                    AddProgBtn(box, "■+▼", "stopdown");
+                    hint = "Prog/Prog largo: grabar mando. Stop largo: guarda MY. ▲+▼: emparejar como 1er mando de un motor virgen. ▲+▼ largo: modificar finales de carrera. ■+▲ / ■+▼: guardar final superior / inferior.";
+                }
                 break;
             default:
                 return;  // proto sin panel de programación (Ditec/V2/Gol4/HCS101/MIK/DC/DD)
