@@ -25,6 +25,9 @@ public partial class ControlPage : ContentPage
     bool _isCover;
     bool _isGroup;
     string _caps = "";
+    int _pos = -1, _tilt = -1;
+    bool _canReadPos;
+    Slider? _posSlider, _tiltSlider;
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -63,6 +66,8 @@ public partial class ControlPage : ContentPage
                 _isCover = true;
                 _coverUid = c.Uid;
                 _caps = c.Caps ?? "";
+                _pos = c.Pos; _tilt = c.Tilt;
+                _canReadPos = _caps.Contains("pos_leer");
                 Status.Text = $"{head} · caps: {_caps}";
             }
         }
@@ -75,6 +80,17 @@ public partial class ControlPage : ContentPage
     void BuildPad()
     {
         Pad.Children.Clear();
+
+        if (_canReadPos)
+        {
+            var rp = new Button {
+                Text = "Leer posición (radio)", HeightRequest = 56, FontSize = 16,
+                TextColor = Colors.White, BackgroundColor = Color.FromArgb("#00796B"),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            rp.Clicked += async (_, _) => await ReadPos();
+            Pad.Children.Add(rp);
+        }
 
         // El comando de "abrir/accionar" depende de la capacidad del cover:
         // con 'abrir' -> "abrir"; si no (p.ej. 'pulso') -> "pulsar".
@@ -105,7 +121,8 @@ public partial class ControlPage : ContentPage
         bool stack = _kind == 4;
 
         var posLabel = new Label { Text = "100% abierta", FontSize = 13, TextColor = Colors.Gray, HorizontalOptions = LayoutOptions.Center };
-        var posSlider = new Slider { Minimum = 0, Maximum = 100, Value = 100 };
+        var posSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_pos >= 0 ? 100 - _pos : 100) };
+        _posSlider = posSlider;
         posSlider.ValueChanged += (_, e) => posLabel.Text = $"{(int)e.NewValue}% abierta";
 
         Slider? tiltSlider = null;
@@ -113,7 +130,8 @@ public partial class ControlPage : ContentPage
         if (_kind == 3 || _kind == 4)
         {
             tiltLabel = new Label { Text = "0% orientación", FontSize = 13, TextColor = Colors.Gray, HorizontalOptions = LayoutOptions.Center };
-            tiltSlider = new Slider { Minimum = 0, Maximum = 100, Value = 0 };
+            tiltSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_tilt >= 0 ? 100 - _tilt : 0) };
+            _tiltSlider = tiltSlider;
             tiltSlider.ValueChanged += (_, e) => tiltLabel!.Text = $"{(int)e.NewValue}% orientación";
             tiltSlider.DragCompleted += async (_, _) =>
             {
@@ -148,6 +166,25 @@ public partial class ControlPage : ContentPage
         };
         stop.Clicked += async (_, _) => await Send("parar");
         Pad.Children.Add(stop);
+    }
+
+    async Task ReadPos()
+    {
+        Status.Text = "Leyendo posición…";
+        try
+        {
+            var r = await _hub.RefreshCoverAsync(_coverUid);
+            if (r is null) { Status.Text = "Sin respuesta del hub."; return; }
+            if (!r.Ok) { Status.Text = $"No se pudo leer: {r.Msg}"; return; }
+            _pos = r.Pos; _tilt = r.Tilt;
+            if (_posSlider != null && r.Pos >= 0) _posSlider.Value = 100 - r.Pos;
+            if (_tiltSlider != null && r.Tilt >= 0) _tiltSlider.Value = 100 - r.Tilt;
+            Status.Text = $"Posición: {r.Pos}% cerrada"
+                + (r.Tilt >= 0 ? $" · orientación {r.Tilt}%" : "")
+                + (r.PosDudosa ? " (dudosa)" : "")
+                + (r.LeidoHaceS >= 0 ? $" · hace {r.LeidoHaceS}s" : "");
+        }
+        catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
 
     Button MakeButton(string text, string colorHex, string cmd)
