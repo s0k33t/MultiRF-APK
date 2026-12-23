@@ -63,8 +63,12 @@ public partial class RemotesPage : ContentPage
     {
         if ((sender as BindableObject)?.BindingContext is not RemoteListItemVm vm) return;
         if (vm.IsGroup) return;   // los grupos se gestionan en su pestaña; aqui solo se controlan
-        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Renombrar", "Borrar");
-        if (a == "Renombrar")
+        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Ajustes avanzados", "Renombrar", "Borrar");
+        if (a == "Ajustes avanzados")
+        {
+            await Shell.Current.GoToAsync($"remotesettings?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}");
+        }
+        else if (a == "Renombrar")
         {
             var nn = await DisplayPromptAsync("Renombrar mando", "Nuevo nombre:", initialValue: vm.Name, maxLength: 23);
             if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameRemoteAsync(vm.Id, nn.Trim()); await Load(); }
