@@ -68,6 +68,20 @@ public class HubClient
         return body;
     }
 
+    /// <summary>POST /api/remotes/tx?id=&cmd=[&rep=][&secs=] -> emite una trama de PROGRAMACIÓN
+    /// (PROG, combos, learn) de un mando guardado. Directo (no encola); instalador. El uso
+    /// diario va por CoverCmdAsync. Timeout largo: los combos con muchas reps tardan.</summary>
+    public async Task<string> TxAsync(int id, string cmd, int? rep = null, int? secs = null, CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/remotes/tx?id={id}&cmd={Uri.EscapeDataString(cmd)}";
+        if (rep.HasValue)  url += $"&rep={rep.Value}";
+        if (secs.HasValue) url += $"&secs={secs.Value}";
+        using var resp = await _cap.PostAsync(url, null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new Exception(body.Length > 0 ? body : $"HTTP {(int)resp.StatusCode}");
+        return body;
+    }
+
     /// <summary>POST /api/covers/refrescar?uid= -> pregunta la posicion real por radio (io; bloquea ~6 s).</summary>
     public async Task<CoverRefreshDto?> RefreshCoverAsync(long uid, CancellationToken ct = default)
     {
