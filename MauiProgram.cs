@@ -23,6 +23,7 @@ public static class MauiProgram
 		// Paginas con dependencias (las demas son parameterless y las crea el Shell)
 		builder.Services.AddTransient<RemotesPage>();
 		builder.Services.AddTransient<ControlPage>();
+		builder.Services.AddTransient<RemoteSettingsPage>();
 		builder.Services.AddTransient<SettingsPage>();
 		builder.Services.AddTransient<DevicesPage>();
 		builder.Services.AddTransient<RulesPage>();
