@@ -29,6 +29,7 @@ public partial class ControlPage : ContentPage
     bool _canReadPos;
     Slider? _posSlider, _tiltSlider;
     int _secs;   // item 1: tiempo de pulsación (0-10 s) que el hub aplica a abrir/cerrar/parar (installer; oculto para cliente)
+    string _serialHex = "";   // io: serial hex del mando (los /api/io/* van por serial, no por id)
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -69,6 +70,11 @@ public partial class ControlPage : ContentPage
                 _caps = c.Caps ?? "";
                 _pos = c.Pos; _tilt = c.Tilt;
                 _canReadPos = _caps.Contains("pos_leer");
+                if (_proto == 9)   // io: necesito el serial para /api/io/*
+                {
+                    var rs = await _hub.GetRemotesAsync();
+                    _serialHex = rs.FirstOrDefault(x => x.Id == _remoteId)?.Serial ?? "";
+                }
                 Status.Text = $"{head} · caps: {_caps}";
             }
         }
@@ -115,6 +121,7 @@ public partial class ControlPage : ContentPage
         }
 
         BuildProg();
+        if (_proto == 9 && !string.IsNullOrEmpty(_serialHex)) BuildIoSync();
     }
 
     // kinds 2/3/4: slider de posición (y orientación en 3/4). El slider va en % ABIERTA y el
@@ -395,6 +402,87 @@ public partial class ControlPage : ContentPage
         new("Borrar finales de carrera", new ProgStep[]{ new("stop", 6, "hold"), new("up", 8, "hold"), new("stop", 8, "hold"), new("down", 8, "hold"), new("stop", 9, "hold") }, Confirm: "¿Borrar los DOS finales de carrera del motor?"),
         new("Borrado total", new ProgStep[]{ new("stop", 6, "hold"), new("up", 8, "hold"), new("stop", 8, "hold"), new("down", 8, "hold"), new("updown", 9, "hold") }, Confirm: "¿BORRADO TOTAL? Borra mandos Y finales de carrera del motor."),
     };
+
+    // ───── io: Sincronización de posición (asociar el actuador al mando). Va por SERIAL. ─────
+    void BuildIoSync()
+    {
+        var box = new VerticalStackLayout { IsVisible = false, Spacing = 8, Margin = new Thickness(0, 14, 0, 0) };
+        var status = new Label { Text = "…", FontSize = 12, TextColor = Colors.Gray };
+
+        bool loading = true;   // evita disparar el POST mientras cargamos el valor inicial
+        var leerSwitch = new Switch();
+        leerSwitch.Toggled += async (_, e) =>
+        {
+            if (loading) return;
+            try { await _hub.IoActLeerAsync(_serialHex, e.Value); }
+            catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
+        };
+        var leerRow = new HorizontalStackLayout { Spacing = 10 };
+        leerRow.Children.Add(leerSwitch);
+        leerRow.Children.Add(new Label { Text = "Leer posición al abrir", FontSize = 14, VerticalOptions = LayoutOptions.Center });
+
+        var sync = new Button {
+            Text = "Sincronizar (asociar persiana)", HeightRequest = 52, FontSize = 15,
+            TextColor = Colors.White, BackgroundColor = Color.FromArgb("#00796B")
+        };
+        sync.Clicked += async (_, _) =>
+        {
+            bool ok = await DisplayAlert("Sincronizar",
+                "Para asociar la persiana hay que ponerla en programación: se moverá sola unos segundos. ¿Continuar?",
+                "Sí", "No");
+            if (!ok) return;
+            sync.IsEnabled = false;
+            status.Text = "Sincronizando… (hasta ~30 s)";
+            try
+            {
+                var r = await _hub.IoDescubrirAsync(_serialHex);
+                if (r is null)                               status.Text = "Sin respuesta del hub.";
+                else if (!r.Ok)                              status.Text = $"No se pudo: {r.Err}";
+                else if (!string.IsNullOrEmpty(r.GuardadoDst)) status.Text = $"Asociada: actuador {r.GuardadoDst}.";
+                else if (r.Encontrados > 1)                  status.Text = $"Varios actuadores ({r.Encontrados}): {r.Aviso}";
+                else                                         status.Text = "No se encontró la persiana. Prueba otra vez con el motor cerca.";
+            }
+            catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
+            finally { sync.IsEnabled = true; await RefreshIoAct(status, leerSwitch, v => loading = v); }
+        };
+
+        box.Children.Add(leerRow);
+        box.Children.Add(sync);
+        box.Children.Add(status);
+
+        var toggle = new Button {
+            Text = "Sincronización de posición ▾", HeightRequest = 48, FontSize = 15, TextColor = Colors.White,
+            BackgroundColor = Color.FromArgb("#37474F"), Margin = new Thickness(0, 12, 0, 0)
+        };
+        toggle.Clicked += (_, _) =>
+        {
+            box.IsVisible = !box.IsVisible;
+            toggle.Text = box.IsVisible ? "Sincronización de posición ▴" : "Sincronización de posición ▾";
+        };
+        Pad.Children.Add(toggle);
+        Pad.Children.Add(box);
+
+        _ = RefreshIoAct(status, leerSwitch, v => loading = v);
+    }
+
+    async Task RefreshIoAct(Label status, Switch leerSwitch, Action<bool> setLoading)
+    {
+        setLoading(true);
+        try
+        {
+            var a = await _hub.IoActAsync(_serialHex);
+            if (a is not null)
+            {
+                leerSwitch.IsToggled = a.Leer;
+                status.Text = a.Tiene
+                    ? $"Persiana asociada: {a.Dst}"
+                        + (a.Leido ? $" · última {a.Posicion}% cerrada" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "") : "")
+                    : "Sin persiana asociada. Pulsa Sincronizar para buscarla.";
+            }
+        }
+        catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
+        finally { setLoading(false); }
+    }
 
     Button MakeButton(string text, string colorHex, string cmd)
     {
