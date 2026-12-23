@@ -113,6 +113,8 @@ public partial class ControlPage : ContentPage
             Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
             AddPulseSlider();
         }
+
+        BuildProg();
     }
 
     // kinds 2/3/4: slider de posición (y orientación en 3/4). El slider va en % ABIERTA y el
@@ -201,6 +203,176 @@ public partial class ControlPage : ContentPage
         Pad.Children.Add(sl);
         Pad.Children.Add(new Label { Text = "0 = pulsación corta. Más = mantiene la orden ese tiempo.", FontSize = 11, TextColor = Colors.Gray });
     }
+
+    // ───── Programación por protocolo (instalador; como la web, por mando guardado). ─────
+    // Va por /api/remotes/tx (no por el contrato). Se ocultará en la versión de cliente.
+    void BuildProg()
+    {
+        var box = new VerticalStackLayout { IsVisible = false, Spacing = 2, Margin = new Thickness(0, 14, 0, 0) };
+        string hint = "";
+        switch (_proto)
+        {
+            case 0:  // Somfy RTS
+                AddProgBtn(box, "Programar", "updown", rep: 20);
+                AddProgBtn(box, "Final alto", "stopdown");
+                AddProgBtn(box, "Final bajo", "stopup");
+                AddProgBtn(box, "Grabar", "prog");
+                AddProgBtn(box, "Borrar motor", "prog", rep: 100, danger: true,
+                    confirm: "¿Borrar el motor? Elimina los mandos guardados en el motor.");
+                hint = "Pon el motor en aprendizaje antes de grabar.";
+                break;
+            case 1:  // Nice FloR-S
+                AddProgBtn(box, "■+▼", "stopdown", timed: true);
+                AddProgBtn(box, "■+▲", "prog", timed: true);
+                AddProgBtn(box, "▲+▼", "updown", timed: true);
+                foreach (var m in FlorsMacros) AddMacroBtn(box, m);
+                hint = "Combos: manténlos con el slider de tiempo. Cada macro mantiene botones y el motor confirma con movimientos.";
+                break;
+            case 2:  // Enjoy
+                foreach (var m in EnjoyMacros) AddMacroBtn(box, m);
+                hint = "Cada paso son pulsaciones de PROG (P3). Entra el motor en aprendizaje (corriente o botón rojo) antes de enrolar.";
+                break;
+            case 5:  // Came
+            case 6:  // AOK
+                AddProgBtn(box, "PROG", "prog", timed: true);
+                hint = "Pon el motor en aprendizaje y pulsa PROG para que aprenda este mando.";
+                break;
+            case 7:  // Cherubini
+                AddProgBtn(box, "STOP largo (60x)", "stop", rep: 60);
+                AddProgBtn(box, "■+▲", "stopup", timed: true);
+                AddProgBtn(box, "■+▼", "stopdown", timed: true);
+                AddProgBtn(box, "▲+▼", "updown", timed: true);
+                hint = "Enrolar mando = ■+▲ mantenido con el motor en aprendizaje. STOP largo = 60 tramas (imita el mando mantenido ~6 s).";
+                break;
+            case 8:  // BFT
+                AddProgBtn(box, "Programar", "prog", rep: 10);
+                hint = "Pon el cuadro en aprendizaje y pulsa Programar.";
+                break;
+            case 9:  // Somfy io: emparejado 1W, camino propio (pendiente)
+                box.Children.Add(new Label { Text = "Emparejado io (1W): pendiente de portar.", FontSize = 12, TextColor = Colors.Gray });
+                break;
+            default:
+                return;  // proto sin panel de programación (Ditec/V2/Gol4/HCS101/MIK/DC/DD)
+        }
+        if (hint.Length > 0)
+            box.Children.Add(new Label { Text = hint, FontSize = 11, TextColor = Colors.Gray, Margin = new Thickness(0, 4, 0, 0) });
+
+        var toggle = new Button
+        {
+            Text = "Programación ▾", HeightRequest = 48, FontSize = 15, TextColor = Colors.White,
+            BackgroundColor = Color.FromArgb("#37474F"), Margin = new Thickness(0, 16, 0, 0)
+        };
+        toggle.Clicked += (_, _) =>
+        {
+            box.IsVisible = !box.IsVisible;
+            toggle.Text = box.IsVisible ? "Programación ▴" : "Programación ▾";
+        };
+        Pad.Children.Add(toggle);
+        Pad.Children.Add(box);
+    }
+
+    void AddProgBtn(Layout parent, string text, string cmd, int? rep = null, bool timed = false, bool danger = false, string? confirm = null)
+    {
+        var b = new Button
+        {
+            Text = text, HeightRequest = 52, FontSize = 15, TextColor = Colors.White,
+            BackgroundColor = Color.FromArgb(danger ? "#B00020" : "#455A64"),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        b.Clicked += async (_, _) => await ProgTx(cmd, rep, timed, confirm);
+        parent.Children.Add(b);
+    }
+
+    async Task ProgTx(string cmd, int? rep, bool timed, string? confirm)
+    {
+        if (confirm != null && !await DisplayAlert("Confirmar", confirm, "Sí", "No")) return;
+        try
+        {
+            // Como la web: con el slider >0 manda por tiempo; si no, por repeticiones.
+            int? secs = (timed && _secs > 0) ? _secs : (int?)null;
+            int? r    = (timed && _secs > 0) ? (int?)null : rep;
+            Status.Text = await _hub.TxAsync(_remoteId, cmd, rep: r, secs: secs);
+        }
+        catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+    }
+
+    void AddMacroBtn(Layout parent, ProgMacro m)
+    {
+        var b = new Button
+        {
+            Text = m.Label + (m.Note != null ? " · " + m.Note : ""),
+            HeightRequest = 52, FontSize = 14, TextColor = Colors.White,
+            BackgroundColor = Color.FromArgb(m.Confirm != null ? "#B00020" : "#455A64"),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        b.Clicked += async (_, _) => await RunMacro(m);
+        parent.Children.Add(b);
+    }
+
+    // Como runMacro de la web: opt 'hold' = una pulsación mantenida n s; si no, n pulsaciones
+    // discretas (rolling+1 cada una), 'holdlast' mantiene la última ~4 s. El hub retiene la
+    // respuesta HTTP durante cada emisión, así que el await ya pacea los pasos.
+    async Task RunMacro(ProgMacro m)
+    {
+        if (m.Confirm != null && !await DisplayAlert("Confirmar", m.Confirm, "Sí", "No")) return;
+        Status.Text = $"Programando: {m.Label}…";
+        try
+        {
+            foreach (var s in m.Steps)
+            {
+                if (s.Opt == "hold")
+                {
+                    await _hub.TxAsync(_remoteId, s.Cmd, secs: s.N);
+                    await Task.Delay(700);
+                }
+                else
+                {
+                    for (int i = 0; i < s.N; i++)
+                    {
+                        bool holdLast = s.Opt == "holdlast" && i == s.N - 1;
+                        if (holdLast) await _hub.TxAsync(_remoteId, s.Cmd, secs: 4);
+                        else          await _hub.TxAsync(_remoteId, s.Cmd, rep: 2);
+                        await Task.Delay(holdLast ? 250 : 160);
+                    }
+                }
+            }
+            Status.Text = $"OK: {m.Label}";
+        }
+        catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+    }
+
+    record ProgStep(string Cmd, int N, string? Opt = null);
+    record ProgMacro(string Label, ProgStep[] Steps, string? Note = null, string? Confirm = null);
+
+    // ENJOY_MACROS (secuencias del manual: pulsaciones de PROG P3).
+    static readonly ProgMacro[] EnjoyMacros =
+    {
+        new("Enrolar mando nuevo", new ProgStep[]{ new("prog", 1), new("stop", 1) }, Note: "motor en aprendizaje"),
+        new("PROG suelto (×1)", new ProgStep[]{ new("prog", 1) }),
+        new("Fin de carrera ALTO", new ProgStep[]{ new("prog", 1), new("up", 1), new("stop", 1) }),
+        new("Fin de carrera BAJO", new ProgStep[]{ new("prog", 1), new("down", 1), new("stop", 1) }),
+        new("Cancelar FC alto", new ProgStep[]{ new("prog", 3), new("up", 1), new("stop", 1) }),
+        new("Cancelar FC bajo", new ProgStep[]{ new("prog", 3), new("down", 1), new("stop", 1) }),
+        new("Invertir giro", new ProgStep[]{ new("prog", 6), new("down", 1), new("stop", 1) }),
+        new("Confort: memorizar", new ProgStep[]{ new("stop", 4) }),
+        new("Obstáculos ON", new ProgStep[]{ new("prog", 5), new("up", 1), new("stop", 1) }),
+        new("Obstáculos OFF", new ProgStep[]{ new("prog", 5), new("down", 1), new("stop", 1) }),
+        new("Tilt ON", new ProgStep[]{ new("prog", 2), new("up", 1), new("stop", 1) }),
+        new("Tilt OFF", new ProgStep[]{ new("prog", 2), new("down", 1), new("stop", 1) }),
+        new("Borrar ESTE mando", new ProgStep[]{ new("prog", 6), new("up", 1), new("stop", 1) }, Confirm: "¿Borrar este mando del motor?"),
+        new("RESET total motor", new ProgStep[]{ new("prog", 7, "holdlast"), new("stop", 1) }, Confirm: "¿RESET TOTAL? Borra TODOS los mandos del motor."),
+    };
+
+    // FLORS_MACROS (Nice Era Mat A: cada paso = pulsación MANTENIDA hasta que el motor se mueve).
+    static readonly ProgMacro[] FlorsMacros =
+    {
+        new("Memorizar 1er emisor", new ProgStep[]{ new("stop", 6, "hold") }, Note: "corta y da corriente antes"),
+        new("Grabar FC alto", new ProgStep[]{ new("stop", 6, "hold"), new("stop", 8, "hold"), new("up", 6, "hold"), new("stop", 6, "hold") }, Note: "pon la persiana en la posición antes"),
+        new("Grabar FC bajo", new ProgStep[]{ new("stop", 6, "hold"), new("stop", 8, "hold"), new("down", 6, "hold"), new("stop", 6, "hold") }, Note: "pon la persiana en la posición antes"),
+        new("Borrar mandos", new ProgStep[]{ new("stop", 6, "hold"), new("up", 8, "hold"), new("stop", 8, "hold"), new("down", 8, "hold") }, Note: "luego espera sin pulsar (~5 mov)", Confirm: "¿Borrar TODOS los mandos del motor?"),
+        new("Borrar finales de carrera", new ProgStep[]{ new("stop", 6, "hold"), new("up", 8, "hold"), new("stop", 8, "hold"), new("down", 8, "hold"), new("stop", 9, "hold") }, Confirm: "¿Borrar los DOS finales de carrera del motor?"),
+        new("Borrado total", new ProgStep[]{ new("stop", 6, "hold"), new("up", 8, "hold"), new("stop", 8, "hold"), new("down", 8, "hold"), new("updown", 9, "hold") }, Confirm: "¿BORRADO TOTAL? Borra mandos Y finales de carrera del motor."),
+    };
 
     Button MakeButton(string text, string colorHex, string cmd)
     {
