@@ -43,6 +43,27 @@ public record CoverRefreshDto(
     [property: JsonPropertyName("pos_dudosa")] bool PosDudosa,
     [property: JsonPropertyName("leido_hace_s")] long LeidoHaceS);
 
+/// <summary>GET /api/io/act?src= -> actuador io asociado a un mando + última lectura.</summary>
+public record IoActDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("mando")] string? Mando,
+    [property: JsonPropertyName("tiene")] bool Tiene,
+    [property: JsonPropertyName("leer")] bool Leer,
+    [property: JsonPropertyName("dst")] string? Dst,
+    [property: JsonPropertyName("leido")] bool Leido,
+    [property: JsonPropertyName("posicion")] int Posicion,
+    [property: JsonPropertyName("orientacion")] int Orientacion,
+    [property: JsonPropertyName("hace_s")] long HaceS);
+
+/// <summary>POST /api/io/descubrir?src= -> resultado de descubrir+asociar el actuador io.</summary>
+public record IoDescubrirDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("encontrados")] int Encontrados,
+    [property: JsonPropertyName("actuadores")] List<string>? Actuadores,
+    [property: JsonPropertyName("guardado_dst")] string? GuardadoDst,
+    [property: JsonPropertyName("aviso")] string? Aviso,
+    [property: JsonPropertyName("err")] string? Err);
+
 /// <summary>GET /api/devices -> sensores GUARDADOS (con lectura en vivo adjunta si la hay).</summary>
 public record DeviceDto(
     int Id,
