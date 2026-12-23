@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.RemoteSettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
+    Title="Ajustes del mando">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Label x:Name="Head" FontSize="16" TextColor="{StaticResource AppText}" />
+
+            <Label Text="Contador (rolling)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="ERolling" Keyboard="Numeric" Placeholder="contador" />
+
+            <Label Text="Repeticiones por pulsación (0 = por defecto)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="EReps" Keyboard="Numeric" Placeholder="0–100" />
+
+            <Label Text="Potencia TX (0 = por defecto, 0–255)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="ETx" Keyboard="Numeric" Placeholder="0–255" />
+
+            <Label Text="Offset de frecuencia (kHz, −128…127)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="EFoff" Keyboard="Text" Placeholder="0" />
+
+            <Button x:Name="BtnSave" Text="Guardar" Clicked="OnSave" Margin="0,8,0,0" />
+            <Label x:Name="Status" FontSize="13" TextColor="{StaticResource AppMuted}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
