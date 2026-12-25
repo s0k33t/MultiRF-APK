@@ -27,6 +27,7 @@ public partial class SettingsPage : ContentPage
         base.OnAppearing();
         await LoadTime();
         await LoadFreqcal();
+        await LoadMqtt();
 
         _diag?.Stop();
         _diag = Dispatcher.CreateTimer();
@@ -142,6 +143,46 @@ public partial class SettingsPage : ContentPage
         {
             await _hub.SetFreqcalAsync(radio, hz);
             await DisplayAlert("Ajustes", $"Frecuencia {(radio == 0 ? "433" : "868")} guardada ({khz.ToString(Inv)} kHz).", "OK");
+        }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
+    // ---- MQTT (Home Assistant) ----
+    async Task LoadMqtt()
+    {
+        try
+        {
+            var m = await _hub.GetMqttAsync();
+            if (m is null) return;
+            MqttActivo.IsToggled = m.Activo;
+            MqttHost.Text   = m.Host ?? "";
+            MqttPuerto.Text = m.Puerto > 0 ? m.Puerto.ToString() : "1883";
+            MqttUser.Text   = m.Usuario ?? "";
+            MqttPass.Text   = "";   // la clave nunca llega del hub; vacío = no se toca
+            var s = $"Estado: {m.Estado}";
+            if (!string.IsNullOrEmpty(m.Error) && m.Estado != "conectado") s += $" · {m.Error}";
+            if (!string.IsNullOrEmpty(m.PrefijoEfectivo)) s += $"\nPrefijo: {m.PrefijoEfectivo}";
+            MqttStatus.Text = s;
+        }
+        catch { /* firmware sin el endpoint: deja la sección vacía */ }
+    }
+
+    async void OnSaveMqtt(object? sender, EventArgs e)
+    {
+        var host = (MqttHost.Text ?? "").Trim();
+        if (MqttActivo.IsToggled && host.Length == 0)
+        { await DisplayAlert("MQTT", "Pon la IP o el host del broker.", "OK"); return; }
+        if (!int.TryParse((MqttPuerto.Text ?? "").Trim(), out var puerto) || puerto <= 0 || puerto > 65535)
+            puerto = 1883;
+        var user = (MqttUser.Text ?? "").Trim();
+        var pass = MqttPass.Text ?? "";          // vacío = no cambiar la clave guardada
+        try
+        {
+            await _hub.SetMqttAsync(MqttActivo.IsToggled, host, puerto, user,
+                                    pass.Length > 0 ? pass : null);
+            MqttPass.Text = "";
+            await LoadMqtt();
+            await DisplayAlert("Ajustes", "MQTT guardado. Reconectando…", "OK");
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
