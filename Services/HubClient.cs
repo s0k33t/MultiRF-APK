@@ -173,6 +173,19 @@ public class HubClient
         return body;
     }
 
+    /// <summary>GET /api/hub/ble -> perfil de sensores del hub (true=escanea BLE, false=solo MQTT).</summary>
+    public async Task<bool> GetBleEnabledAsync(CancellationToken ct = default)
+    {
+        try { var r = await _http.GetFromJsonAsync<BleCfgDto>($"{Base}/api/hub/ble", J, ct); return r?.On ?? true; }
+        catch { return true; }
+    }
+
+    /// <summary>POST /api/hub/ble?on= -> guarda el perfil y REINICIA el hub (la conexion se corta).</summary>
+    public async Task SetBleEnabledAsync(bool on, CancellationToken ct = default)
+    {
+        using var resp = await _http.PostAsync($"{Base}/api/hub/ble?on={(on ? 1 : 0)}", null, ct);
+    }
+
     /// <summary>Sensores guardados (vista normalizada) para poblar los desplegables del editor.</summary>
     public async Task<List<SignalDto>> GetSignalsAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<SignalDto>>($"{Base}/api/signals", J, ct) ?? new();
