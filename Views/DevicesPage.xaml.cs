@@ -161,6 +161,48 @@ public partial class DevicesPage : ContentPage
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
     }
 
+    // Alta manual de un sensor externo que llega por MQTT (p.ej. de HA/Zigbee2MQTT). El hub lo
+    // guarda como device DSRC_MQTT y se suscribe a su topic; luego es usable en reglas como
+    // cualquier sensor. Fase B (alta manual); el navegador del catalogo de HA vendra despues.
+    async void OnAddMqtt(object? sender, EventArgs e)
+    {
+        var topic = await DisplayPromptAsync("Sensor MQTT", "Topic MQTT (ej. zigbee2mqtt/Sensor salon):",
+            maxLength: 110, keyboard: Keyboard.Url);
+        if (string.IsNullOrWhiteSpace(topic)) return;
+        topic = topic.Trim();
+
+        var name = await DisplayPromptAsync("Sensor MQTT", "Nombre:", maxLength: 23);
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        // Tipo -> dclass del hub (DCLASS_NUM=4, TEMP=3, DOOR=1, MOTION=2).
+        const string tNum = "Numero (humedad, lux, potencia...)";
+        var tipo = await DisplayActionSheet("Tipo de sensor", "Cancelar", null,
+            tNum, "Temperatura", "Puerta / contacto", "Movimiento");
+        int dclass = tipo switch
+        {
+            "Temperatura"        => 3,
+            "Puerta / contacto"  => 1,
+            "Movimiento"         => 2,
+            string s when s == tNum => 4,
+            _ => -1,   // "Cancelar" o descartado
+        };
+        if (dclass < 0) return;
+
+        // Clave JSON opcional: si el payload es JSON, que campo leer (ej. "humidity").
+        // Vacio = el payload entero es el valor (p.ej. un topic que publica solo "21.5").
+        var key = await DisplayPromptAsync("Sensor MQTT",
+            "Clave JSON a leer (vacio si el valor es el payload entero):", maxLength: 30);
+        key = (key ?? "").Trim();
+
+        try
+        {
+            await _hub.AddMqttSensorAsync(topic, name.Trim(), dclass, string.IsNullOrEmpty(key) ? null : key);
+            await Load(force: true);
+            await DisplayAlert("MQTT", "Sensor anadido. El hub se suscribira a su topic al reconectar al broker.", "OK");
+        }
+        catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
     async void OnAddRemote(object? sender, EventArgs e)
     {
         if (Vm(sender) is not { IsRemote: true, Remote: { } rm }) return;
