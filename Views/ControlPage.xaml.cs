@@ -427,6 +427,26 @@ public partial class ControlPage : ContentPage
         };
         sync.Clicked += async (_, _) =>
         {
+            // Un motor que ha tenido un maestro 2W (TaHoma/Connexoon u otro hub Somfy) no
+            // responde a nuestro discover sin autenticar: ni aunque se desenrole del TaHoma
+            // -> solo tras un RESET de fábrica del motor vuelve a descubrirse. Leerlo sin
+            // resetear exigiría que el hub se identifique como el TaHoma (2W autenticado),
+            // aún no implementado. Preguntamos antes para no lanzar un discover de 30 s que
+            // no puede funcionar.
+            bool tahoma = await DisplayAlert("Antes de sincronizar",
+                "¿Este motor está o estuvo asociado a un TaHoma / Connexoon (u otro hub Somfy)?",
+                "Sí", "No");
+            if (tahoma)
+            {
+                await DisplayAlert("Todavía no disponible",
+                    "Un motor que ha estado en un TaHoma no responde a la sincronización hasta " +
+                    "que se le hace un reset de fábrica. Leer su posición sin resetearlo requiere " +
+                    "que el hub se identifique como el TaHoma (2W autenticado), que todavía no " +
+                    "está implementado.",
+                    "Entendido");
+                return;
+            }
+
             bool ok = await DisplayAlert("Sincronizar",
                 "Para asociar la persiana hay que ponerla en programación: se moverá sola unos segundos. ¿Continuar?",
                 "Sí", "No");
