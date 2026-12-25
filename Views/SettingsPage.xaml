@@ -55,6 +55,18 @@
 
             <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
 
+            <!-- Bluetooth (sensores en el hub) -->
+            <Label Text="Bluetooth (sensores en el hub)" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Con Home Assistant puedes APAGAR el Bluetooth del hub: los sensores vienen por MQTT y el hub libera mucha memoria (necesaria para el acceso remoto seguro / TLS). Sin Home Assistant, déjalo ENCENDIDO para que el hub lea los sensores BLE él mismo. Cambiarlo reinicia el hub."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <HorizontalStackLayout Spacing="10">
+                <Switch x:Name="BleActivo" Toggled="OnToggleBle" />
+                <Label Text="Bluetooth activado" VerticalOptions="Center" TextColor="{StaticResource AppText}" />
+            </HorizontalStackLayout>
+            <Label x:Name="BleStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
+
             <!-- Diagnóstico RX -->
             <Label Text="Diagnóstico (RX)" FontSize="18" FontAttributes="Bold" />
             <Label Text="Nivel de señal (RSSI) que oye cada radio ahora mismo. Sirve para ver el ruido de fondo y si llega un mando al pulsarlo (sube el número al pulsar cerca)."
