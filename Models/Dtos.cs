@@ -131,6 +131,16 @@ public record FreqRadioDto(int Radio, long Hz);
 public record RssiDto(List<RssiRadioDto> Radios);
 public record RssiRadioDto(int Id, string Label, long Hz, int Rssi, bool Rx);
 
+/// <summary>GET /api/hub/mqtt -> config + estado del cliente MQTT del hub.</summary>
+public record MqttCfgDto(
+    bool Ok, bool Activo, string? Host, int Puerto, string? Usuario,
+    [property: JsonPropertyName("clave_guardada")]   bool    ClaveGuardada,
+    string? Prefijo,
+    [property: JsonPropertyName("prefijo_efectivo")] string? PrefijoEfectivo,
+    [property: JsonPropertyName("hub_id")]           string? HubId,
+    string? Estado, string? Error,
+    [property: JsonPropertyName("sin_conexion_s")]   long    SinConexionS);
+
 /// <summary>GET /api/radios -> radios y sus bandas. radio 0 = 433 (conmutable), 1 = 868 (io, RX continua).</summary>
 public record RadioDto(int Id, string Label, long Sel, List<RadioBandDto> Bands);
 public record RadioBandDto(long Hz, string Label, string? Note);
