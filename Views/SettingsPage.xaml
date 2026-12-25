@@ -22,6 +22,39 @@
 
             <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
 
+            <!-- MQTT (Home Assistant) -->
+            <Label Text="MQTT (Home Assistant)" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Conecta el hub a tu broker MQTT (Mosquitto). Con esto las persianas, botones, automatizaciones y sensores aparecen solos en Home Assistant."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <HorizontalStackLayout Spacing="10">
+                <Switch x:Name="MqttActivo" />
+                <Label Text="Activado" VerticalOptions="Center" TextColor="{StaticResource AppText}" />
+            </HorizontalStackLayout>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="Broker (IP o host)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="MqttHost" Placeholder="192.168.3.3" Keyboard="Url" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Puerto" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="MqttPuerto" Placeholder="1883" Keyboard="Numeric" WidthRequest="90" />
+                </VerticalStackLayout>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="Usuario (opcional)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="MqttUser" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Contraseña (opcional)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="MqttPass" IsPassword="True" Placeholder="(sin cambios)" />
+                </VerticalStackLayout>
+            </Grid>
+            <Button Text="Guardar MQTT" Clicked="OnSaveMqtt" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
+            <Label x:Name="MqttStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
+
             <!-- Diagnóstico RX -->
             <Label Text="Diagnóstico (RX)" FontSize="18" FontAttributes="Bold" />
             <Label Text="Nivel de señal (RSSI) que oye cada radio ahora mismo. Sirve para ver el ruido de fondo y si llega un mando al pulsarlo (sube el número al pulsar cerca)."
