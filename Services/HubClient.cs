@@ -344,6 +344,20 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    // ---- MQTT (Home Assistant) ----
+    public async Task<MqttCfgDto?> GetMqttAsync(CancellationToken ct = default)
+        => await _http.GetFromJsonAsync<MqttCfgDto>($"{Base}/api/hub/mqtt", J, ct);
+
+    /// <summary>POST /api/hub/mqtt. 'clave' null = no se toca (deja la guardada); "" la borra.</summary>
+    public async Task<string> SetMqttAsync(bool activo, string host, int puerto, string? usuario, string? clave, CancellationToken ct = default)
+    {
+        var url = $"{Base}/api/hub/mqtt?activo={(activo ? 1 : 0)}&host={Uri.EscapeDataString(host)}&puerto={puerto}";
+        if (usuario != null) url += $"&usuario={Uri.EscapeDataString(usuario)}";
+        if (clave   != null) url += $"&clave={Uri.EscapeDataString(clave)}";
+        using var resp = await _http.PostAsync(url, null, ct);
+        return await resp.Content.ReadAsStringAsync(ct);
+    }
+
     public async Task<string> RebootAsync(CancellationToken ct = default)
     {
         using var resp = await _http.PostAsync($"{Base}/api/reboot", null, ct);
