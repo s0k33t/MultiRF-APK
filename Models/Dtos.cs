@@ -549,10 +549,10 @@ public class DeviceVm
         IsRemote = isRemote; Remote = remote;
     }
 
-    public static DeviceVm FromDevice(DeviceDto d) => new(
+    public static DeviceVm FromDevice(DeviceDto d, SignalDto? sig = null) => new(
         (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
-        d.Source == 1 ? "433" : "BLE", d.Addr,
-        BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs), true,
+        d.Source == 1 ? "433" : d.Source == 2 ? "MQTT" : "BLE", d.Addr,
+        ReadingsFor(d, sig), true,
         d.Id, d.Source, d.Dclass);
 
     public static DeviceVm FromBle(BleDto b) => new(
@@ -571,6 +571,23 @@ public class DeviceVm
 
     static int InferClass(int? door, int? motion, int? temp)
         => door.HasValue ? 1 : motion.HasValue ? 2 : temp.HasValue ? 3 : 0;
+
+    // Lectura a mostrar: la adjunta de /api/devices (BLE/433) y, si no la hay, la de /api/signals
+    // (sensores MQTT, cuyo valor vive en la capa de senales del hub, no en las tablas de escaneo).
+    static string ReadingsFor(DeviceDto d, SignalDto? sig)
+    {
+        var live = BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs);
+        if (live != "sin lectura en vivo") return live;
+        if (sig is { Valida: true }) return SignalReading(sig);
+        return live;
+    }
+
+    static string SignalReading(SignalDto s)
+    {
+        if (s.Tipo == 0) return s.Valor != 0 ? "activo" : "inactivo";   // binario (puerta/mov)
+        var u = string.IsNullOrEmpty(s.Unidad) ? "" : $" {s.Unidad}";
+        return $"{s.Valor:0.#}{u}";
+    }
 
     static string BuildReadings(int? temp, int? humi, int? batt, int? door, int? motion, int? rssi, long? ageMs)
     {
