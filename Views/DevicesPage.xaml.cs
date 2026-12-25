@@ -104,11 +104,18 @@ public partial class DevicesPage : ContentPage
             var rf = await _hub.GetRfAsync();
             var savedRemotes = await _hub.GetRemotesAsync();
             var rfRemotes = await _hub.GetRfRemotesAsync();
+            var signals = await _hub.GetSignalsAsync();
+
+            // Valor vivo por dispositivo (metrica principal). Los sensores MQTT no traen lectura
+            // adjunta en /api/devices (su valor vive en la capa de senales), asi que lo tomamos aqui.
+            var sigByDev = signals.Where(s => s.Metric == 0)
+                                  .GroupBy(s => s.DevId)
+                                  .ToDictionary(g => g.Key, g => g.First());
 
             var savedAddrs = saved.Select(d => d.Addr).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var savedRemKeys = savedRemotes.Select(r => $"{r.Proto}:{r.Serial}").ToHashSet();
 
-            var savedVms = saved.Select(DeviceVm.FromDevice).ToList();
+            var savedVms = saved.Select(d => DeviceVm.FromDevice(d, sigByDev.GetValueOrDefault(d.Id))).ToList();
 
             var detectedSensors = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
                 .Concat(rf.Where(r => !savedAddrs.Contains(r.Addr)).Select(DeviceVm.FromRf))
@@ -120,7 +127,11 @@ public partial class DevicesPage : ContentPage
                 .ToList();
 
             // Firma: si nada cambió, no reconstruyas (evita parpadeo en cada tick).
-            var sig = string.Join("|", saved.Select(d => $"d{d.Id}:{d.Name}"))
+            var sig = string.Join("|", saved.Select(d =>
+                    {
+                        var sg = sigByDev.GetValueOrDefault(d.Id);
+                        return $"d{d.Id}:{d.Name}:{(sg is { Valida: true } ? sg.Valor.ToString("0.#") : "")}";
+                    }))
                     + "#" + string.Join("|", detectedSensors.Select(v => v.Addr))
                     + "#" + string.Join("|", detectedRemotes.Select(v => $"{v.Remote!.Proto}:{v.Remote!.SerialHex}:{v.Remote!.Ready}"));
             if (!force && sig == _sig) return;
