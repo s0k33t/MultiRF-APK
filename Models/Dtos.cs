@@ -219,6 +219,9 @@ public record SignalDto(
     public int RefKey => (DevId & 0xFF) | (Metric << 8);
 }
 
+/// <summary>GET /api/hub/ble -> perfil de sensores del hub (true = escanea BLE, false = solo MQTT).</summary>
+public record BleCfgDto([property: JsonPropertyName("on")] bool On);
+
 /// <summary>GET /api/groups -> lista. members = ids de mando (1..255).</summary>
 public record GroupDto(int Id, string Name, int Count, List<int> Members);
 
