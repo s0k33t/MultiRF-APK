@@ -14,6 +14,7 @@ public partial class SettingsPage : ContentPage
     readonly HubClient _hub;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     IDispatcherTimer? _diag;   // sondeo del RSSI mientras la pantalla está visible
+    bool _settingBle;          // suprime el Toggled del switch de BLE al cargarlo
 
     public SettingsPage(HubClient hub)
     {
@@ -28,6 +29,7 @@ public partial class SettingsPage : ContentPage
         await LoadTime();
         await LoadFreqcal();
         await LoadMqtt();
+        await LoadBle();
 
         _diag?.Stop();
         _diag = Dispatcher.CreateTimer();
@@ -185,6 +187,39 @@ public partial class SettingsPage : ContentPage
             await DisplayAlert("Ajustes", "MQTT guardado. Reconectando…", "OK");
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
+    }
+
+    // ---- Bluetooth (perfil de sensores del hub) ----
+    async Task LoadBle()
+    {
+        try
+        {
+            var on = await _hub.GetBleEnabledAsync();
+            _settingBle = true;
+            BleActivo.IsToggled = on;
+            _settingBle = false;
+            BleStatus.Text = on
+                ? "Encendido: el hub escanea sensores BLE (perfil standalone)."
+                : "Apagado: sensores por MQTT; memoria liberada (perfil Home Assistant / remoto).";
+        }
+        catch { /* firmware sin el endpoint: deja la seccion por defecto */ }
+    }
+
+    async void OnToggleBle(object? sender, ToggledEventArgs e)
+    {
+        if (_settingBle) return;   // cambio programatico al cargar, no accion del usuario
+        bool on = e.Value;
+        string msg = on
+            ? "El hub escaneará sensores BLE directamente. Usa más memoria (puede no quedar sitio para el acceso remoto con TLS). El hub se reiniciará."
+            : "El hub dejará de escanear Bluetooth: los sensores BLE tendrán que venir por MQTT desde Home Assistant. A cambio libera memoria para el acceso remoto. El hub se reiniciará.";
+        bool ok = await DisplayAlert("Bluetooth del hub", msg, on ? "Encender y reiniciar" : "Apagar y reiniciar", "Cancelar");
+        if (!ok)
+        {
+            _settingBle = true; BleActivo.IsToggled = !on; _settingBle = false;   // revertir
+            return;
+        }
+        try { await _hub.SetBleEnabledAsync(on); } catch { /* la conexion se corta al reiniciar: normal */ }
+        BleStatus.Text = "Reiniciando el hub… vuelve en unos segundos.";
     }
 
     // ---- Sistema ----
