@@ -14,6 +14,7 @@ public class MqttCatalogEntry
     public int    Dclass { get; set; }              // dclass del hub: 1 puerta, 2 movimiento, 3 temp, 4 numero
     public string Unit { get; set; } = "";           // informativo (el hub aun no guarda unidad)
     public string Component { get; set; } = "";      // sensor | binary_sensor
+    public bool   Added { get; set; }                // ya dado de alta en el hub (se marca en la lista)
 
     // Para pintar en la lista.
     public string Sub => $"{(Component == "binary_sensor" ? "binario" : (Unit.Length > 0 ? Unit : "numero"))} · {StateTopic}";
@@ -72,7 +73,29 @@ public class HaMqttBrowser
         await Task.Delay(2000, ct);   // deja llegar los retenidos
         try { await client.DisconnectAsync(); } catch { /* da igual */ }
 
-        return found.Values.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var lista = found.Values.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+        // Marcar los que ya estan dados de alta en el hub (sensores MQTT = Source 2).
+        // El addr del hub es FNV-1a 32b del topic -> "mq" + 8 hex; lo replicamos para cruzar.
+        try
+        {
+            var devs = await _hub.GetDevicesAsync(ct);
+            var yaAlta = devs.Where(d => d.Source == 2)
+                             .Select(d => d.Addr)
+                             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var e in lista) e.Added = yaAlta.Contains(AddrForTopic(e.StateTopic));
+        }
+        catch { /* si falla /api/devices, simplemente no marcamos */ }
+
+        return lista;
+    }
+
+    /// <summary>Replica exacta del hash del firmware (httpd_devices.cpp): FNV-1a 32b del topic -> "mq"+8hex.</summary>
+    public static string AddrForTopic(string topic)
+    {
+        uint h = 2166136261u;
+        foreach (byte b in System.Text.Encoding.UTF8.GetBytes(topic)) { h ^= b; h *= 16777619u; }
+        return "mq" + h.ToString("x8");
     }
 
     static MqttCatalogEntry? Parse(string topic, string payload)
