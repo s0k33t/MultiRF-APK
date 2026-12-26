@@ -1,0 +1,148 @@
+using System.Text;
+using System.Text.Json;
+using MQTTnet;
+using MQTTnet.Client;
+
+namespace MultiRfApp.Services;
+
+/// <summary>Un sensor descubierto en el broker por MQTT discovery, listo para dar de alta en el hub.</summary>
+public class MqttCatalogEntry
+{
+    public string Name { get; set; } = "";
+    public string StateTopic { get; set; } = "";   // topic al que se suscribira el hub
+    public string Key { get; set; } = "";           // clave JSON (de value_template); "" = payload crudo
+    public int    Dclass { get; set; }              // dclass del hub: 1 puerta, 2 movimiento, 3 temp, 4 numero
+    public string Unit { get; set; } = "";           // informativo (el hub aun no guarda unidad)
+    public string Component { get; set; } = "";      // sensor | binary_sensor
+
+    // Para pintar en la lista.
+    public string Sub => $"{(Component == "binary_sensor" ? "binario" : (Unit.Length > 0 ? Unit : "numero"))} · {StateTopic}";
+}
+
+/// <summary>
+/// Navegador del catalogo de HA: el APK (no el ESP) se conecta al broker y lee los configs de
+/// discovery retenidos. Decidido asi por RAM: HA puede tener cientos de entidades; el movil las
+/// filtra y al hub solo le llega el pu帽ado elegido. Solo salen los MQTT nativos (Zigbee2MQTT,
+/// ESPHome, DiscoveryStream Alt...), que es lo correcto.
+/// </summary>
+public class HaMqttBrowser
+{
+    readonly HubClient _hub;
+    public HaMqttBrowser(HubClient hub) { _hub = hub; }
+
+    public async Task<List<MqttCatalogEntry>> BrowseAsync(string password, CancellationToken ct = default)
+    {
+        var cfg = await _hub.GetMqttAsync(ct);
+        if (cfg is null || string.IsNullOrWhiteSpace(cfg.Host))
+            throw new InvalidOperationException("No hay broker MQTT configurado (Ajustes -> MQTT).");
+
+        var found = new Dictionary<string, MqttCatalogEntry>();   // clave = topic del config (deduplica)
+
+        var factory = new MqttFactory();
+        using var client = factory.CreateMqttClient();
+
+        client.ApplicationMessageReceivedAsync += e =>
+        {
+            try
+            {
+                var topic = e.ApplicationMessage.Topic;
+                var payload = e.ApplicationMessage.ConvertPayloadToString() ?? "";
+                var entry = Parse(topic, payload);
+                if (entry is not null) found[topic] = entry;
+                else found.Remove(topic);   // config vacio = entidad borrada en HA
+            }
+            catch { /* un config que no parsea: se ignora */ }
+            return Task.CompletedTask;
+        };
+
+        var ob = new MqttClientOptionsBuilder()
+            .WithTcpServer(cfg.Host, cfg.Puerto > 0 ? cfg.Puerto : 1883)
+            .WithCleanSession();
+        if (!string.IsNullOrEmpty(cfg.Usuario))
+            ob = ob.WithCredentials(cfg.Usuario, password ?? "");
+
+        await client.ConnectAsync(ob.Build(), ct);
+
+        var sub = new MqttClientSubscribeOptionsBuilder()
+            .WithTopicFilter("homeassistant/sensor/#")
+            .WithTopicFilter("homeassistant/binary_sensor/#")
+            .Build();
+        await client.SubscribeAsync(sub, ct);
+
+        await Task.Delay(2000, ct);   // deja llegar los retenidos
+        try { await client.DisconnectAsync(); } catch { /* da igual */ }
+
+        return found.Values.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    static MqttCatalogEntry? Parse(string topic, string payload)
+    {
+        var parts = topic.Split('/');
+        if (parts.Length < 3 || parts[0] != "homeassistant") return null;
+        var component = parts[1];
+        if (component != "sensor" && component != "binary_sensor") return null;
+        if (string.IsNullOrWhiteSpace(payload)) return null;   // config vacio = borrado
+
+        using var doc = JsonDocument.Parse(payload);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object) return null;
+
+        string Get(params string[] keys)
+        {
+            foreach (var k in keys)
+                if (root.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String)
+                    return v.GetString() ?? "";
+            return "";
+        }
+
+        var baseTopic = Get("~");
+        string Resolve(string t)
+        {
+            if (string.IsNullOrEmpty(t)) return t;
+            if (t == "~") return baseTopic;
+            if (t.StartsWith("~/")) return baseTopic + t.Substring(1);
+            return t;
+        }
+
+        var uniq = Get("uniq_id", "unique_id");
+        var stat = Resolve(Get("stat_t", "state_topic"));
+        if (string.IsNullOrEmpty(stat)) return null;                 // sin state_topic no sirve
+
+        // anti-bucle: nunca listar nuestras propias entidades
+        if (uniq.StartsWith("multirf_") || stat.StartsWith("multirf/")) return null;
+
+        var name = Get("name");
+        if (string.IsNullOrWhiteSpace(name)) name = uniq.Length > 0 ? uniq : stat;
+
+        var devcla = Get("dev_cla", "device_class").ToLowerInvariant();
+        var unit   = Get("unit_of_meas", "unit_of_measurement");
+        var key    = KeyFromTemplate(Get("val_tpl", "value_template"));
+
+        return new MqttCatalogEntry
+        {
+            Name = name, StateTopic = stat, Key = key, Unit = unit,
+            Component = component, Dclass = MapDclass(component, devcla),
+        };
+    }
+
+    // "{{ value_json.temperature }}" -> "temperature"; "{{ value_json['x'] }}" -> "x"; sin value_json -> "" (crudo)
+    static string KeyFromTemplate(string tpl)
+    {
+        if (string.IsNullOrEmpty(tpl)) return "";
+        int i = tpl.IndexOf("value_json", StringComparison.Ordinal);
+        if (i < 0) return "";                                   // valor crudo o plantilla rara
+        i += "value_json".Length;
+        while (i < tpl.Length && (tpl[i] == '.' || tpl[i] == '[' || tpl[i] == '\'' || tpl[i] == '"' || tpl[i] == ' ')) i++;
+        var sb = new StringBuilder();
+        while (i < tpl.Length && (char.IsLetterOrDigit(tpl[i]) || tpl[i] == '_')) { sb.Append(tpl[i]); i++; }
+        return sb.ToString();
+    }
+
+    // device_class de HA -> dclass del hub.
+    static int MapDclass(string component, string devcla)
+    {
+        if (component == "binary_sensor")
+            return devcla is "motion" or "occupancy" or "presence" or "moving" or "vibration" ? 2 : 1;  // 2 mov, 1 puerta/contacto
+        return devcla == "temperature" ? 3 : 4;   // 3 temp, 4 numero (humedad, bateria, lux...)
+    }
+}
