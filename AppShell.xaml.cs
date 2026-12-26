@@ -25,6 +25,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("groupmembers", typeof(GroupMembersPage));   // Grupos -> editor de miembros
         Routing.RegisterRoute("addmanual", typeof(AddManualPage));         // Añadir -> alta manual
         Routing.RegisterRoute("capture", typeof(CapturePage));             // Añadir -> clonar por marca
+        Routing.RegisterRoute("browsemqtt", typeof(BrowseMqttPage));        // Dispositivos -> explorar sensores MQTT de HA
     }
 
     async void OnMenuAdd(object? sender, EventArgs e) => await Open("add");
