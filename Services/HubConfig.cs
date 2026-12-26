@@ -3,9 +3,11 @@ using Microsoft.Maui.Storage;
 namespace MultiRfApp.Services;
 
 /// <summary>
-/// URL base del hub, persistida en Preferences. Editable desde Ajustes (pendiente).
-/// Por defecto apunta al banco en :81 (API headless). Cuando se mueva a :80, cambiar aqui
-/// o desde Ajustes. mDNS (multirf.local) se podra anadir mas adelante; de momento IP/host.
+/// Configuracion del hub, persistida en Preferences.
+///  - BaseUrl: la API local del :81 (en casa, directo por HTTP).
+///  - Mode + Remote*: el acceso REMOTO por MQTT contra hyperion (fuera de casa). El transporte
+///    (HubHttpHandler) decide local vs remoto segun Mode; los metodos de HubClient no se enteran.
+/// La clave del broker remoto NO va aqui: vive en SecureStorage ("remote_pass").
 /// </summary>
 public static class HubConfig
 {
@@ -16,5 +18,37 @@ public static class HubConfig
     {
         get => Preferences.Get(Key, Default);
         set => Preferences.Set(Key, value);
+    }
+
+    /// <summary>"local" (solo HTTP), "remote" (solo MQTT), "auto" (intenta local y cae a remoto).</summary>
+    public static string Mode
+    {
+        get => Preferences.Get("hub_mode", "local");
+        set => Preferences.Set("hub_mode", value);
+    }
+
+    public static string RemoteHost
+    {
+        get => Preferences.Get("rem_host", "");
+        set => Preferences.Set("rem_host", value);
+    }
+
+    public static int RemotePort
+    {
+        get => Preferences.Get("rem_port", 8883);
+        set => Preferences.Set("rem_port", value);
+    }
+
+    public static string RemoteUser
+    {
+        get => Preferences.Get("rem_user", "");
+        set => Preferences.Set("rem_user", value);
+    }
+
+    /// <summary>Identidad del hub = raiz de topics (multirf/&lt;hubid&gt;). La da el propio hub (hubid_txt).</summary>
+    public static string RemoteHubId
+    {
+        get => Preferences.Get("rem_hubid", "");
+        set => Preferences.Set("rem_hubid", value);
     }
 }
