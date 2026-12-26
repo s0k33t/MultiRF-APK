@@ -1,4 +1,5 @@
 using System.Linq;
+using Microsoft.Maui.Storage;   // SecureStorage (clave del broker)
 using MultiRfApp.Services;
 
 namespace MultiRfApp.Views;
