@@ -30,6 +30,7 @@ public partial class SettingsPage : ContentPage
         await LoadFreqcal();
         await LoadMqtt();
         await LoadBle();
+        LoadRemote();
 
         _diag?.Stop();
         _diag = Dispatcher.CreateTimer();
@@ -222,6 +223,35 @@ public partial class SettingsPage : ContentPage
         }
         try { await _hub.SetBleEnabledAsync(on); } catch { /* la conexion se corta al reiniciar: normal */ }
         BleStatus.Text = "Reiniciando el hub… vuelve en unos segundos.";
+    }
+
+    // ---- Acceso remoto (hyperion por MQTT+TLS) ----
+    void LoadRemote()
+    {
+        RemHost.Text  = HubConfig.RemoteHost;
+        RemPort.Text  = HubConfig.RemotePort.ToString();
+        RemUser.Text  = HubConfig.RemoteUser;
+        RemHubId.Text = HubConfig.RemoteHubId;
+        RemPass.Text  = "";   // la clave no se muestra; vacio = no se toca
+        RemMode.SelectedIndex = HubConfig.Mode switch { "remote" => 1, "auto" => 2, _ => 0 };
+        RemStatus.Text = $"Modo actual: {HubConfig.Mode}.";
+    }
+
+    async void OnSaveRemote(object? sender, EventArgs e)
+    {
+        HubConfig.RemoteHost  = (RemHost.Text ?? "").Trim();
+        HubConfig.RemotePort  = (int.TryParse((RemPort.Text ?? "").Trim(), out var p) && p > 0 && p < 65536) ? p : 8883;
+        HubConfig.RemoteUser  = (RemUser.Text ?? "").Trim();
+        HubConfig.RemoteHubId = (RemHubId.Text ?? "").Trim();
+        HubConfig.Mode = RemMode.SelectedIndex switch { 1 => "remote", 2 => "auto", _ => "local" };
+
+        var pass = RemPass.Text ?? "";
+        if (pass.Length > 0)
+            try { await SecureStorage.Default.SetAsync("remote_pass", pass); } catch { /* sin keystore */ }
+        RemPass.Text = "";
+
+        RemStatus.Text = $"Guardado. Modo: {HubConfig.Mode}.";
+        await DisplayAlert("Acceso remoto", "Guardado. Se usa en la próxima petición.", "OK");
     }
 
     // ---- Sistema ----
