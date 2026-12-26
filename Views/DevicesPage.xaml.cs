@@ -175,6 +175,9 @@ public partial class DevicesPage : ContentPage
     // Alta manual de un sensor externo que llega por MQTT (p.ej. de HA/Zigbee2MQTT). El hub lo
     // guarda como device DSRC_MQTT y se suscribe a su topic; luego es usable en reglas como
     // cualquier sensor. Fase B (alta manual); el navegador del catalogo de HA vendra despues.
+    async void OnBrowseHa(object? sender, EventArgs e)
+        => await Shell.Current.GoToAsync("browsemqtt");
+
     async void OnAddMqtt(object? sender, EventArgs e)
     {
         var topic = await DisplayPromptAsync("Sensor MQTT", "Topic MQTT (ej. zigbee2mqtt/Sensor salon):",
