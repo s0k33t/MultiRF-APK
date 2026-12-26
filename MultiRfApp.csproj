@@ -68,6 +68,9 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+		<!-- Cliente MQTT del APK: solo para el navegador de sensores de HA (homeassistant/+/+/config).
+		     El control del hub sigue siendo HTTP. Si la version no restaura en net10, probar otra v4. -->
+		<PackageReference Include="MQTTnet" Version="4.3.7.1207" />
 	</ItemGroup>
 
 </Project>
