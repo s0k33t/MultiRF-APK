@@ -182,6 +182,8 @@ public partial class SettingsPage : ContentPage
         {
             await _hub.SetMqttAsync(MqttActivo.IsToggled, host, puerto, user,
                                     pass.Length > 0 ? pass : null);
+            if (pass.Length > 0)
+                try { await SecureStorage.Default.SetAsync("mqtt_pass", pass); } catch { /* sin keystore: el navegador pedira la clave */ }
             MqttPass.Text = "";
             await LoadMqtt();
             await DisplayAlert("Ajustes", "MQTT guardado. Reconectando…", "OK");
