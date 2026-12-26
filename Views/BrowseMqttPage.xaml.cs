@@ -8,6 +8,7 @@ public partial class BrowseMqttPage : ContentPage
 {
     readonly HubClient _hub;
     readonly HaMqttBrowser _browser;
+    List<MqttCatalogEntry> _all = new();
 
     public BrowseMqttPage(HubClient hub, HaMqttBrowser browser)
     {
@@ -30,7 +31,8 @@ public partial class BrowseMqttPage : ContentPage
         {
             var pass = await SecureStorage.Default.GetAsync("mqtt_pass") ?? "";
             var items = await _browser.BrowseAsync(pass);
-            List.ItemsSource = items;
+            _all = items;
+            Apply();
             Status.Text = items.Count == 0
                 ? "No se encontraron sensores por MQTT discovery. ¿Tienes DiscoveryStream Alt / Zigbee2MQTT publicando?"
                 : $"{items.Count} sensores en el broker. Toca uno para añadirlo al hub.";
@@ -39,6 +41,18 @@ public partial class BrowseMqttPage : ContentPage
         {
             Status.Text = "Error: " + ex.Message;
         }
+    }
+
+    void OnSearch(object? sender, TextChangedEventArgs e) => Apply();
+
+    void Apply()
+    {
+        var q = Search?.Text?.Trim() ?? "";
+        IEnumerable<MqttCatalogEntry> view = _all;
+        if (q.Length > 0)
+            view = _all.Where(x => x.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                || x.StateTopic.Contains(q, StringComparison.OrdinalIgnoreCase));
+        List.ItemsSource = view.ToList();
     }
 
     async void OnRefresh(object? sender, EventArgs e)
@@ -52,12 +66,21 @@ public partial class BrowseMqttPage : ContentPage
         if (e.CurrentSelection.FirstOrDefault() is not MqttCatalogEntry it) return;
         if (sender is CollectionView cv) cv.SelectedItem = null;   // no dejar la fila marcada
 
+        if (it.Added)
+        {
+            var otra = await DisplayAlert("Ya añadido",
+                $"\"{it.Name}\" ya está dado de alta en el hub.\n¿Añadirlo otra vez?", "Añadir igual", "Cancelar");
+            if (!otra) return;
+        }
+
         var name = await DisplayPromptAsync("Añadir sensor", "Nombre:", initialValue: it.Name, maxLength: 23);
         if (string.IsNullOrWhiteSpace(name)) return;
         try
         {
             await _hub.AddMqttSensorAsync(it.StateTopic, name.Trim(), it.Dclass,
                                           string.IsNullOrEmpty(it.Key) ? null : it.Key);
+            it.Added = true;
+            Apply();
             await DisplayAlert("MQTT", $"\"{name.Trim()}\" añadido.\nTopic: {it.StateTopic}", "OK");
         }
         catch (Exception ex)
