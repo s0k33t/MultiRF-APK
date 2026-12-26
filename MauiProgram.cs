@@ -19,6 +19,7 @@ public static class MauiProgram
 
 		// Servicios
 		builder.Services.AddSingleton<HubClient>();
+		builder.Services.AddSingleton<HaMqttBrowser>();
 
 		// Paginas con dependencias (las demas son parameterless y las crea el Shell)
 		builder.Services.AddTransient<RemotesPage>();
@@ -34,6 +35,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<AddPage>();
 		builder.Services.AddTransient<AddManualPage>();
 		builder.Services.AddTransient<CapturePage>();
+		builder.Services.AddTransient<BrowseMqttPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
