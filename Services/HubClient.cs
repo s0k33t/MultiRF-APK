@@ -12,7 +12,20 @@ namespace MultiRfApp.Services;
 public class HubClient
 {
     static readonly JsonSerializerOptions J = new(JsonSerializerDefaults.Web);
-    readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    // Transporte: el handler rutea local (HTTP al :81) o remoto (MQTT cmd/res a hyperion) segun
+    // HubConfig.Mode. Los ~40 metodos de abajo no se enteran: siguen hablando HTTP.
+    readonly MqttRemote _remote = new();
+    readonly HttpClient _http;
+    readonly HttpClient _cap;   // capturas/clonado (timeout largo)
+    readonly HttpClient _ota;   // subir el .bin por WiFi (timeout muy largo)
+
+    public HubClient()
+    {
+        _http = new HttpClient(new HubHttpHandler(_remote) { InnerHandler = new HttpClientHandler() }, true) { Timeout = TimeSpan.FromSeconds(8) };
+        _cap  = new HttpClient(new HubHttpHandler(_remote) { InnerHandler = new HttpClientHandler() }, true) { Timeout = TimeSpan.FromSeconds(40) };
+        _ota  = new HttpClient(new HubHttpHandler(_remote) { InnerHandler = new HttpClientHandler() }, true) { Timeout = TimeSpan.FromSeconds(180) };
+    }
 
     static string Base => HubConfig.BaseUrl.TrimEnd('/');
 
@@ -301,9 +314,7 @@ public class HubClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
-    // ---- Clonado on-demand (captura RF; bloquea hasta 't' s -> cliente con timeout largo) ----
-    readonly HttpClient _cap = new() { Timeout = TimeSpan.FromSeconds(40) };
-    readonly HttpClient _ota = new() { Timeout = TimeSpan.FromSeconds(180) };   // subir el .bin por WiFi
+    // ---- Clonado on-demand (captura RF; bloquea hasta 't' s). _cap/_ota se crean en el ctor. ----
 
     public async Task<CloneResult?> CloneAsync(string protoKey, int t, CancellationToken ct = default)
         => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/clone?proto={Uri.EscapeDataString(protoKey)}&t={t}", J, ct);
