@@ -67,6 +67,47 @@
 
             <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
 
+            <!-- Acceso remoto (fuera de casa) -->
+            <Label Text="Acceso remoto" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Controla el hub desde fuera de casa por hyperion (MQTT+TLS), sin abrir puertos. En 'Auto' usa la red local si llega al hub y, si no, el remoto."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <Label Text="Modo de conexión" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Picker x:Name="RemMode">
+                <Picker.ItemsSource>
+                    <x:Array Type="{x:Type x:String}">
+                        <x:String>Local (solo en casa)</x:String>
+                        <x:String>Remoto (solo hyperion)</x:String>
+                        <x:String>Auto (local y si no, remoto)</x:String>
+                    </x:Array>
+                </Picker.ItemsSource>
+            </Picker>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="Hyperion (IP o host)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="RemHost" Placeholder="192.168.3.211" Keyboard="Url" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Puerto" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="RemPort" Placeholder="8883" Keyboard="Numeric" WidthRequest="90" />
+                </VerticalStackLayout>
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="Usuario" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="RemUser" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Contraseña" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="RemPass" IsPassword="True" Placeholder="(sin cambios)" />
+                </VerticalStackLayout>
+            </Grid>
+            <Label Text="hub_id (raíz de topics: multirf/&lt;hub_id&gt;)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="RemHubId" Placeholder="c5f0d389102c8a7f" />
+            <Button Text="Guardar remoto" Clicked="OnSaveRemote" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
+            <Label x:Name="RemStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,8" />
+
             <!-- Diagnóstico RX -->
             <Label Text="Diagnóstico (RX)" FontSize="18" FontAttributes="Bold" />
             <Label Text="Nivel de señal (RSSI) que oye cada radio ahora mismo. Sirve para ver el ruido de fondo y si llega un mando al pulsarlo (sube el número al pulsar cerca)."
