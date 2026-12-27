@@ -30,7 +30,7 @@
                                         <Label Text="{Binding Subtitle}" FontSize="12" TextColor="{StaticResource AppMuted}" />
                                     </VerticalStackLayout>
                                     <Switch Grid.Column="1" VerticalOptions="Center"
-                                            IsToggled="{Binding IsActive, Mode=OneTime}" Toggled="OnToggle" />
+                                            IsToggled="{Binding IsActive, Mode=OneWay}" Toggled="OnToggle" />
                                 </Grid>
                                 <Button Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
                                         Clicked="OnRelease" BackgroundColor="{StaticResource AppWarn}" TextColor="White" />
