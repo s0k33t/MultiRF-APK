@@ -580,9 +580,9 @@ public class DeviceVm : INotifyPropertyChanged
             (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
             d.Source == 1 ? "433" : d.Source == 2 ? "MQTT" : "BLE", d.Addr,
             "", true, d.Id, d.Source, d.Dclass);
-        vm._pieces[0] = PieceFor(m0);
-        vm._pieces[1] = PieceFor(m1);
-        vm._pieces[2] = PieceFor(m2);
+        vm._pieces[0] = PieceFor(m0, d.Dclass);
+        vm._pieces[1] = PieceFor(m1, d.Dclass);
+        vm._pieces[2] = PieceFor(m2, d.Dclass);
         vm._tail = TailFor(d);
         vm._readings = vm.Compose();
         return vm;
@@ -622,7 +622,7 @@ public class DeviceVm : INotifyPropertyChanged
     public void ApplySignal(SignalDto s)
     {
         if (s.Metric < 0 || s.Metric > 2) return;
-        _pieces[s.Metric] = PieceFor(s);
+        _pieces[s.Metric] = PieceFor(s, Dclass);
         Readings = Compose();
     }
 
@@ -636,7 +636,7 @@ public class DeviceVm : INotifyPropertyChanged
     }
 
     // Pieza formateada de una metrica (null si no hay lectura). 1=humedad, 2=bateria, 0=la de su clase.
-    static string? PieceFor(SignalDto? s)
+    static string? PieceFor(SignalDto? s, int dclass)
     {
         if (s is null || !s.Valida) return null;
         var u = string.IsNullOrEmpty(s.Unidad) ? "" : $" {s.Unidad}";
@@ -644,9 +644,20 @@ public class DeviceVm : INotifyPropertyChanged
         {
             1 => $"{s.Valor:0.#} %HR",
             2 => $"batería {s.Valor:0.#}%",
-            _ => s.Tipo == 0 ? (s.Valor != 0 ? "activo" : "inactivo") : $"{s.Valor:0.#}{u}",
+            _ => s.Tipo == 0 ? BinaryText(dclass, s.Valor != 0) : $"{s.Valor:0.#}{u}",
         };
     }
+
+    // Texto de un binario por su clase (decidido 2026-12-27: texto por clase, no "activo/inactivo").
+    static string BinaryText(int dclass, bool on) => dclass switch
+    {
+        1 => on ? "puerta abierta" : "puerta cerrada",   // DOOR
+        2 => on ? "movimiento"     : "sin movimiento",   // MOTION
+        5 => on ? "humo detectado" : "sin humo",         // SMOKE
+        6 => on ? "gas detectado"  : "sin gas",          // GAS
+        7 => on ? "fuga de agua"   : "sin fuga",         // WATER
+        _ => on ? "activo"         : "inactivo",
+    };
 
     // Cola con rssi/antiguedad (del sondeo /api/devices; el evt no las trae -> se quedan del ultimo poll).
     static string? TailFor(DeviceDto d)
