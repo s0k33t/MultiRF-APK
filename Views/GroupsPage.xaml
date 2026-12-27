@@ -29,11 +29,13 @@
                                     <Button Grid.Column="1" Text="⋯" FontSize="20" WidthRequest="44"
                                             BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
                                 </Grid>
-                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding IsMove}">
                                     <Button Grid.Column="0" Text="▲ Subir" Clicked="OnUp" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
                                     <Button Grid.Column="1" Text="■ Stop" Clicked="OnStop" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
                                     <Button Grid.Column="2" Text="▼ Bajar" Clicked="OnDown" BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
                                 </Grid>
+                                <Button Text="• Pulsar" Clicked="OnPulse" IsVisible="{Binding IsPulse}"
+                                        BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>
