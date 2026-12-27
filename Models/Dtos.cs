@@ -361,11 +361,11 @@ public class RemoteListItemVm
         ShowMenu = true;
     }
 
-    public RemoteListItemVm(GroupDto g)
+    public RemoteListItemVm(GroupDto g, bool pulso = false)
     {
         Id = g.Id;
         Name = string.IsNullOrWhiteSpace(g.Name) ? $"Grupo {g.Id}" : g.Name;
-        Kind = 0;          // un grupo es subir/stop/bajar (como kind 0)
+        Kind = pulso ? 1 : 0;   // grupo de un boton (kind 1) = pulsar; el resto = subir/stop/bajar (kind 0)
         Proto = -1;
         IsGroup = true;
         BadgeText = "Grupo";
