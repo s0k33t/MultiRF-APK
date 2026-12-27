@@ -103,6 +103,8 @@
             </Grid>
             <Label Text="hub_id (raíz de topics: multirf/&lt;hub_id&gt;)" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Entry x:Name="RemHubId" Placeholder="c5f0d389102c8a7f" />
+            <Label Text="CA del servidor (PEM) — vacío = raíces públicas (Let's Encrypt)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Editor x:Name="RemCa" HeightRequest="90" Placeholder="Pega aquí tu ca.crt (PEM). Vacío = usar raíces públicas del sistema." />
             <Button Text="Guardar remoto" Clicked="OnSaveRemote" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
             <Label x:Name="RemStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
 
