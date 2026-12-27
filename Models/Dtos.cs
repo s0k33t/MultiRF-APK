@@ -544,6 +544,12 @@ public class DeviceVm : INotifyPropertyChanged
         }
     }
 
+    // Opcion C: la lectura se compone de piezas por metrica (0=principal, 1=humedad, 2=bateria)
+    // + una cola (rssi/antiguedad, del sondeo). Tanto el sondeo como el push (evt) actualizan las
+    // piezas que tocan y se recompone la linea -> formato consistente venga de donde venga.
+    readonly string?[] _pieces = new string?[3];
+    string? _tail;
+
     public bool Saved { get; }
     public bool NotSaved => !Saved;
     public int SavedId { get; }      // id del sensor guardado (0 si es detectado)
@@ -567,12 +573,20 @@ public class DeviceVm : INotifyPropertyChanged
         IsRemote = isRemote; Remote = remote;
     }
 
-    public static DeviceVm FromDevice(DeviceDto d, SignalDto? sig = null) => new(
-        $"d{d.Id}",
-        (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
-        d.Source == 1 ? "433" : d.Source == 2 ? "MQTT" : "BLE", d.Addr,
-        ReadingsFor(d, sig), true,
-        d.Id, d.Source, d.Dclass);
+    public static DeviceVm FromDevice(DeviceDto d, SignalDto? m0 = null, SignalDto? m1 = null, SignalDto? m2 = null)
+    {
+        var vm = new DeviceVm(
+            $"d{d.Id}",
+            (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
+            d.Source == 1 ? "433" : d.Source == 2 ? "MQTT" : "BLE", d.Addr,
+            "", true, d.Id, d.Source, d.Dclass);
+        vm._pieces[0] = PieceFor(m0);
+        vm._pieces[1] = PieceFor(m1);
+        vm._pieces[2] = PieceFor(m2);
+        vm._tail = TailFor(d);
+        vm._readings = vm.Compose();
+        return vm;
+    }
 
     public static DeviceVm FromBle(BleDto b) => new(
         $"b{b.Mac}",
@@ -604,15 +618,52 @@ public class DeviceVm : INotifyPropertyChanged
         return live;
     }
 
-    /// <summary>Actualiza EN SITIO la lectura desde un evento push (F3), sin reconstruir la fila.</summary>
+    /// <summary>Push (F3): llega UNA metrica -> actualiza su pieza y recompone la linea.</summary>
     public void ApplySignal(SignalDto s)
     {
-        if (s.Metric != 0) return;                          // la lista solo muestra la metrica principal
-        Readings = s.Valida ? SignalReading(s) : "sin lectura en vivo";
+        if (s.Metric < 0 || s.Metric > 2) return;
+        _pieces[s.Metric] = PieceFor(s);
+        Readings = Compose();
     }
 
-    /// <summary>Actualiza EN SITIO la lectura con una cadena ya formateada (del sondeo), sin reconstruir.</summary>
-    public void UpdateReadings(string readings) => Readings = readings;
+    /// <summary>Copia el estado de lectura de otra fila (recien calculada por el sondeo) a esta,
+    /// EN SITIO: asi el poll refresca todo (incluida la cola rssi/antiguedad) sin reconstruir.</summary>
+    public void AbsorbReadings(DeviceVm o)
+    {
+        Array.Copy(o._pieces, _pieces, 3);
+        _tail = o._tail;
+        Readings = o._readings;
+    }
+
+    // Pieza formateada de una metrica (null si no hay lectura). 1=humedad, 2=bateria, 0=la de su clase.
+    static string? PieceFor(SignalDto? s)
+    {
+        if (s is null || !s.Valida) return null;
+        var u = string.IsNullOrEmpty(s.Unidad) ? "" : $" {s.Unidad}";
+        return s.Metric switch
+        {
+            1 => $"{s.Valor:0.#} %HR",
+            2 => $"batería {s.Valor:0.#}%",
+            _ => s.Tipo == 0 ? (s.Valor != 0 ? "activo" : "inactivo") : $"{s.Valor:0.#}{u}",
+        };
+    }
+
+    // Cola con rssi/antiguedad (del sondeo /api/devices; el evt no las trae -> se quedan del ultimo poll).
+    static string? TailFor(DeviceDto d)
+    {
+        var t = new List<string>();
+        if (d.Rssi.HasValue) t.Add($"{d.Rssi} dBm");
+        if (d.AgeMs.HasValue) t.Add(Age(d.AgeMs.Value));
+        return t.Count > 0 ? string.Join(" · ", t) : null;
+    }
+
+    string Compose()
+    {
+        var parts = new List<string>();
+        foreach (var p in _pieces) if (p is not null) parts.Add(p);
+        if (_tail is not null) parts.Add(_tail);
+        return parts.Count > 0 ? string.Join(" · ", parts) : "sin lectura en vivo";
+    }
 
     static string SignalReading(SignalDto s)
     {
