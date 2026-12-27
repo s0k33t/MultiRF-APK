@@ -131,11 +131,13 @@ public partial class DevicesPage : ContentPage
 
             var detectedSensors = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
                 .Concat(rf.Where(r => !savedAddrs.Contains(r.Addr)).Select(DeviceVm.FromRf))
+                .Where(v => !IgnoreList.Has(v.Key))      // ocultar los ignorados (no son del cliente)
                 .ToList();
 
             var detectedRemotes = rfRemotes
                 .Where(e => !savedRemKeys.Contains($"{e.Proto}:{e.Serial}"))
                 .Select(e => DeviceVm.FromRemote(new RfRemoteVm(e)))
+                .Where(v => !IgnoreList.Has(v.Key))      // idem para mandos detectados (del vecino)
                 .ToList();
 
             var all = savedVms.Concat(detectedSensors).Concat(detectedRemotes).ToList();
@@ -258,6 +260,26 @@ public partial class DevicesPage : ContentPage
     {
         if (Vm(sender) is not { IsRemote: true, Remote: { } rm }) return;
         if (await RemoteAdd.SaveAsync(this, _hub, rm)) await Load(force: true);
+    }
+
+    // Ignorar un detectado (mando/sensor del vecino): deja de salir en la lista. Reversible.
+    async void OnIgnore(object? sender, EventArgs e)
+    {
+        if (Vm(sender) is not { } vm) return;
+        IgnoreList.Add(vm.Key, $"{vm.Name} · {vm.Addr}");
+        await Load(force: true);
+    }
+
+    // Gestionar la lista de ignorados: elegir uno para QUITARLO (por si se ignoro por error).
+    async void OnManageIgnored(object? sender, EventArgs e)
+    {
+        var entries = IgnoreList.Entries();
+        if (entries.Count == 0) { await DisplayAlert("Ignorados", "No hay dispositivos ignorados.", "OK"); return; }
+        var labels = entries.Select(x => x.label).ToArray();
+        var pick = await DisplayActionSheet("Quitar de ignorados", "Cancelar", null, labels);
+        if (string.IsNullOrEmpty(pick) || pick == "Cancelar") return;
+        var ent = entries.FirstOrDefault(x => x.label == pick);
+        if (ent.key is not null) { IgnoreList.Remove(ent.key); await Load(force: true); }
     }
 
     async void OnManage(object? sender, EventArgs e)
