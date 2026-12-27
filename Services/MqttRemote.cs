@@ -93,8 +93,8 @@ public class MqttRemote
             if (topic.EndsWith("/evt", StringComparison.Ordinal))
             {
                 using var ed = JsonDocument.Parse(payload);
-                var root = ed.RootElement;
-                var kind = root.TryGetProperty("kind", out var k) ? k.GetString() : "sig";
+                var er = ed.RootElement;
+                var kind = er.TryGetProperty("kind", out var k) ? k.GetString() : "sig";
                 if (kind is null or "sig")
                 {
                     var sig = JsonSerializer.Deserialize<SignalDto>(payload, J);
@@ -102,15 +102,15 @@ public class MqttRemote
                 }
                 else if (kind == "rule")
                 {
-                    int id = root.TryGetProperty("id", out var ri) ? ri.GetInt32() : -1;
-                    bool act = root.TryGetProperty("activa", out var ra) && ra.GetBoolean();
+                    int id = er.TryGetProperty("id", out var ri) ? ri.GetInt32() : -1;
+                    bool act = er.TryGetProperty("activa", out var ra) && ra.GetBoolean();
                     if (id >= 0) OnRuleEvent?.Invoke(id, act);
                 }
                 else if (kind == "cover")
                 {
-                    long uid = root.TryGetProperty("uid", out var cu) ? cu.GetInt64() : 0;
-                    int pos  = root.TryGetProperty("pos", out var cp) ? cp.GetInt32() : -1;
-                    int tilt = root.TryGetProperty("tilt", out var ct) ? ct.GetInt32() : -1;
+                    long uid = er.TryGetProperty("uid", out var cu) ? cu.GetInt64() : 0;
+                    int pos  = er.TryGetProperty("pos", out var cp) ? cp.GetInt32() : -1;
+                    int tilt = er.TryGetProperty("tilt", out var ct) ? ct.GetInt32() : -1;
                     if (uid != 0) OnCoverEvent?.Invoke(uid, pos, tilt);
                 }
                 return Task.CompletedTask;
