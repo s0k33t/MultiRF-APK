@@ -78,7 +78,8 @@ public partial class BrowseMqttPage : ContentPage
         try
         {
             await _hub.AddMqttSensorAsync(it.StateTopic, name.Trim(), it.Dclass,
-                                          string.IsNullOrEmpty(it.Key) ? null : it.Key);
+                                          string.IsNullOrEmpty(it.Key) ? null : it.Key,
+                                          string.IsNullOrEmpty(it.Unit) ? null : it.Unit);
             it.Added = true;
             Apply();
             await DisplayAlert("MQTT", $"\"{name.Trim()}\" añadido.\nTopic: {it.StateTopic}", "OK");
