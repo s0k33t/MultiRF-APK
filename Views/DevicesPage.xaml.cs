@@ -113,16 +113,21 @@ public partial class DevicesPage : ContentPage
             var rfRemotes = await _hub.GetRfRemotesAsync();
             var signals = await _hub.GetSignalsAsync();
 
-            // Valor vivo por dispositivo (metrica principal). Los sensores MQTT no traen lectura
-            // adjunta en /api/devices (su valor vive en la capa de senales), asi que lo tomamos aqui.
-            var sigByDev = signals.Where(s => s.Metric == 0)
-                                  .GroupBy(s => s.DevId)
-                                  .ToDictionary(g => g.Key, g => g.First());
+            // Todas las metricas por dispositivo (0 principal, 1 humedad, 2 bateria) para componer
+            // la linea; el push (evt) luego actualiza la pieza que cambie. Los sensores MQTT no traen
+            // lectura en /api/devices (su valor vive en la capa de senales), por eso se toma de aqui.
+            var sigByDev = signals.GroupBy(s => s.DevId)
+                                  .ToDictionary(g => g.Key, g => g.ToDictionary(x => x.Metric, x => x));
 
             var savedAddrs = saved.Select(d => d.Addr).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var savedRemKeys = savedRemotes.Select(r => $"{r.Proto}:{r.Serial}").ToHashSet();
 
-            var savedVms = saved.Select(d => DeviceVm.FromDevice(d, sigByDev.GetValueOrDefault(d.Id))).ToList();
+            var savedVms = saved.Select(d =>
+            {
+                sigByDev.TryGetValue(d.Id, out var m);
+                SignalDto? g(int k) => m != null && m.TryGetValue(k, out var s) ? s : null;
+                return DeviceVm.FromDevice(d, g(0), g(1), g(2));
+            }).ToList();
 
             var detectedSensors = ble.Where(b => !savedAddrs.Contains(b.Mac)).Select(DeviceVm.FromBle)
                 .Concat(rf.Where(r => !savedAddrs.Contains(r.Addr)).Select(DeviceVm.FromRf))
@@ -146,7 +151,7 @@ public partial class DevicesPage : ContentPage
             {
                 // Misma estructura: copia solo las lecturas nuevas en las filas existentes.
                 foreach (var v in all)
-                    if (_byKey.TryGetValue(v.Key, out var cur)) cur.UpdateReadings(v.Readings);
+                    if (_byKey.TryGetValue(v.Key, out var cur)) cur.AbsorbReadings(v);
                 return;
             }
 
@@ -176,7 +181,7 @@ public partial class DevicesPage : ContentPage
     // (sin reconstruir, sin saltar el scroll). Llega del hilo de MQTT -> saltar al hilo de UI.
     void OnPushSignal(Models.SignalDto s)
     {
-        if (s.Metric != 0) return;   // la lista solo muestra la metrica principal
+        // Cualquier metrica (0/1/2): ApplySignal actualiza su pieza y recompone la fila.
         Dispatcher.Dispatch(() =>
         {
             if (_byKey.TryGetValue($"d{s.DevId}", out var vm)) vm.ApplySignal(s);
