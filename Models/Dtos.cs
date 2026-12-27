@@ -611,6 +611,9 @@ public class DeviceVm : INotifyPropertyChanged
         Readings = s.Valida ? SignalReading(s) : "sin lectura en vivo";
     }
 
+    /// <summary>Actualiza EN SITIO la lectura con una cadena ya formateada (del sondeo), sin reconstruir.</summary>
+    public void UpdateReadings(string readings) => Readings = readings;
+
     static string SignalReading(SignalDto s)
     {
         if (s.Tipo == 0) return s.Valor != 0 ? "activo" : "inactivo";   // binario (puerta/mov)
