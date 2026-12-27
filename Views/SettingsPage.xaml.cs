@@ -232,6 +232,7 @@ public partial class SettingsPage : ContentPage
         RemPort.Text  = HubConfig.RemotePort.ToString();
         RemUser.Text  = HubConfig.RemoteUser;
         RemHubId.Text = HubConfig.RemoteHubId;
+        RemCa.Text    = HubConfig.RemoteCaPem;
         RemPass.Text  = "";   // la clave no se muestra; vacio = no se toca
         RemMode.SelectedIndex = HubConfig.Mode switch { "remote" => 1, "auto" => 2, _ => 0 };
         RemStatus.Text = $"Modo actual: {HubConfig.Mode}.";
@@ -243,6 +244,7 @@ public partial class SettingsPage : ContentPage
         HubConfig.RemotePort  = (int.TryParse((RemPort.Text ?? "").Trim(), out var p) && p > 0 && p < 65536) ? p : 8883;
         HubConfig.RemoteUser  = (RemUser.Text ?? "").Trim();
         HubConfig.RemoteHubId = (RemHubId.Text ?? "").Trim();
+        HubConfig.RemoteCaPem = (RemCa.Text ?? "").Trim();
         HubConfig.Mode = RemMode.SelectedIndex switch { 1 => "remote", 2 => "auto", _ => "local" };
 
         var pass = RemPass.Text ?? "";
