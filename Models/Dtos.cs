@@ -572,6 +572,7 @@ public class DeviceVm : INotifyPropertyChanged
     public bool ShowAnadir => IsRemote && Remote is { Ready: true };   // mando listo -> Añadir
     public bool ShowHint => IsRemote && Remote is not { Ready: true }; // mando en 2 pasos -> aviso
     public bool ShowMenu => Saved;                                     // sensor guardado -> ⋯
+    public bool ShowIgnorar => NotSaved;                               // detectado (sensor o mando) -> se puede ignorar (vecino)
     public string RemoteHint => Remote?.Hint ?? "";
 
     DeviceVm(string key, string name, string source, string addr, string readings, bool saved,
