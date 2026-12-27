@@ -35,6 +35,20 @@ public class HubClient
         remove => _remote.OnSignalEvent -= value;
     }
 
+    /// <summary>F3: cambio de estado de una regla (id, activa) por el canal remoto.</summary>
+    public event Action<int, bool>? OnRemoteRule
+    {
+        add    => _remote.OnRuleEvent += value;
+        remove => _remote.OnRuleEvent -= value;
+    }
+
+    /// <summary>F3: cambio de posicion/orientacion de un cover (uid, pos, tilt) por el canal remoto.</summary>
+    public event Action<long, int, int>? OnRemoteCover
+    {
+        add    => _remote.OnCoverEvent += value;
+        remove => _remote.OnCoverEvent -= value;
+    }
+
     static string Base => HubConfig.BaseUrl.TrimEnd('/');
 
     // ---- Mandos ----
