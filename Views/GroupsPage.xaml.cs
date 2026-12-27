@@ -32,7 +32,15 @@ public partial class GroupsPage : ContentPage
                 r => r.Id,
                 r => string.IsNullOrWhiteSpace(r.Name) ? $"Mando {r.Id}" : r.Name);
 
-            List.ItemsSource = groupsTask.Result.Select(g => new GroupVm(g, names)).ToList();
+            // Familia del grupo: de un boton (kind 1) si todos sus miembros lo son.
+            var kinds = remotesTask.Result.ToDictionary(r => r.Id, r => r.Kind);
+            bool Pulso(GroupDto g)
+            {
+                var ks = (g.Members ?? new()).Where(kinds.ContainsKey).Select(id => kinds[id]).ToList();
+                return ks.Count > 0 && ks.All(k => k == 1);
+            }
+
+            List.ItemsSource = groupsTask.Result.Select(g => new GroupVm(g, names, Pulso(g))).ToList();
         }
         catch (Exception ex)
         {
@@ -48,6 +56,7 @@ public partial class GroupsPage : ContentPage
     async void OnUp(object? sender, EventArgs e) { if (Vm(sender) is { } g) await Fire(g.Id, "up"); }
     async void OnStop(object? sender, EventArgs e) { if (Vm(sender) is { } g) await Fire(g.Id, "stop"); }
     async void OnDown(object? sender, EventArgs e) { if (Vm(sender) is { } g) await Fire(g.Id, "down"); }
+    async void OnPulse(object? sender, EventArgs e) { if (Vm(sender) is { } g) await Fire(g.Id, "pulse"); }
 
     async Task Fire(int id, string cmd)
     {
