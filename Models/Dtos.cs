@@ -523,12 +523,27 @@ public class MemberPick : INotifyPropertyChanged
 }
 
 /// <summary>Vista de un sensor (guardado o detectado) para la lista.</summary>
-public class DeviceVm
+public class DeviceVm : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Key { get; }       // clave estable para casar filas entre refrescos (no salta el scroll)
     public string Name { get; }
     public string Source { get; }
     public string Addr { get; }
-    public string Readings { get; }
+
+    string _readings;
+    public string Readings
+    {
+        get => _readings;
+        private set
+        {
+            if (_readings == value) return;
+            _readings = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Readings)));
+        }
+    }
+
     public bool Saved { get; }
     public bool NotSaved => !Saved;
     public int SavedId { get; }      // id del sensor guardado (0 si es detectado)
@@ -544,31 +559,35 @@ public class DeviceVm
     public bool ShowMenu => Saved;                                     // sensor guardado -> ⋯
     public string RemoteHint => Remote?.Hint ?? "";
 
-    DeviceVm(string name, string source, string addr, string readings, bool saved,
+    DeviceVm(string key, string name, string source, string addr, string readings, bool saved,
              int savedId, int sourceCode, int dclass, bool isRemote = false, RfRemoteVm? remote = null)
     {
-        Name = name; Source = source; Addr = addr; Readings = readings; Saved = saved;
+        Key = key; Name = name; Source = source; Addr = addr; _readings = readings; Saved = saved;
         SavedId = savedId; SourceCode = sourceCode; Dclass = dclass;
         IsRemote = isRemote; Remote = remote;
     }
 
     public static DeviceVm FromDevice(DeviceDto d, SignalDto? sig = null) => new(
+        $"d{d.Id}",
         (string.IsNullOrWhiteSpace(d.Name) || d.Name == "?") ? d.Addr : d.Name,
         d.Source == 1 ? "433" : d.Source == 2 ? "MQTT" : "BLE", d.Addr,
         ReadingsFor(d, sig), true,
         d.Id, d.Source, d.Dclass);
 
     public static DeviceVm FromBle(BleDto b) => new(
+        $"b{b.Mac}",
         string.IsNullOrWhiteSpace(b.Name) ? b.Mac : b.Name!, "BLE", b.Mac,
         BuildReadings(b.TempC100, b.HumiC100, b.Batt, b.Door, b.Motion, b.Rssi, b.AgeMs), false,
         0, 0, InferClass(b.Door, b.Motion, b.TempC100));
 
     public static DeviceVm FromRf(RfDto r) => new(
+        $"r{r.Addr}",
         r.Addr, "433", r.Addr,
         BuildReadings(r.TempC100, r.HumiC100, r.Batt, null, null, r.Rssi, r.AgeMs), false,
         0, 1, InferClass(null, null, r.TempC100));
 
     public static DeviceVm FromRemote(RfRemoteVm rm) => new(
+        $"m{rm.Proto}:{rm.SerialHex}",
         $"{ProtoNames.Of(rm.Proto)} · mando", ProtoNames.Of(rm.Proto), $"#{rm.SerialHex}", rm.Sub, false,
         0, 0, 0, isRemote: true, remote: rm);
 
@@ -583,6 +602,13 @@ public class DeviceVm
         if (live != "sin lectura en vivo") return live;
         if (sig is { Valida: true }) return SignalReading(sig);
         return live;
+    }
+
+    /// <summary>Actualiza EN SITIO la lectura desde un evento push (F3), sin reconstruir la fila.</summary>
+    public void ApplySignal(SignalDto s)
+    {
+        if (s.Metric != 0) return;                          // la lista solo muestra la metrica principal
+        Readings = s.Valida ? SignalReading(s) : "sin lectura en vivo";
     }
 
     static string SignalReading(SignalDto s)
