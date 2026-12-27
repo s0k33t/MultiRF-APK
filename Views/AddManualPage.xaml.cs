@@ -9,6 +9,7 @@ public partial class AddManualPage : ContentPage
     readonly HubClient _hub;
     List<int> _kindVals = new();    // valores de kind permitidos para el proto actual (paralelo al picker)
     List<int> _protoVals = new();   // proto interno de cada entrada del catálogo (paralelo a ProtoPicker)
+    List<int> _variantVals = new(); // indice de marca KeeLoq (rsv2) de cada entrada; -1 = no aplica
 
     public AddManualPage(HubClient hub)
     {
@@ -17,6 +18,7 @@ public partial class AddManualPage : ContentPage
 
         // El cliente elige MARCA · MODELO; nosotros resolvemos el proto interno por detrás.
         _protoVals = BrandCatalog.Items.Select(i => i.Proto).ToList();
+        _variantVals = BrandCatalog.Items.Select(i => i.Variant).ToList();
         ProtoPicker.ItemsSource = BrandCatalog.Items.Select(i => i.Display).ToList();
         BtnPicker.ItemsSource = new List<string> { "B1", "B2" };
         BtnPicker.SelectedIndex = 0;
@@ -40,6 +42,17 @@ public partial class AddManualPage : ContentPage
         {
             var i = KindPicker.SelectedIndex;
             return (i >= 0 && i < _kindVals.Count) ? _kindVals[i] : 0;
+        }
+    }
+
+    // Indice de marca KeeLoq (rsv2) de la fila elegida; null si el proto no es KeeLoq.
+    int? Variant
+    {
+        get
+        {
+            var i = ProtoPicker.SelectedIndex;
+            int v = (i >= 0 && i < _variantVals.Count) ? _variantVals[i] : -1;
+            return v >= 0 ? v : (int?)null;
         }
     }
 
@@ -88,7 +101,7 @@ public partial class AddManualPage : ContentPage
 
         try
         {
-            await _hub.AddRemoteAsync(name, Proto, Kind, serial, rolling: null, btn: btn, variant: null, seedHex: seed);
+            await _hub.AddRemoteAsync(name, Proto, Kind, serial, rolling: null, btn: btn, variant: Variant, seedHex: seed);
             await Shell.Current.GoToAsync("//mandos");
         }
         catch (Exception ex) { await DisplayAlert("Error", ex.Message, "OK"); }
