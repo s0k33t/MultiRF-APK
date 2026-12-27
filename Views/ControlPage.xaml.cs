@@ -544,7 +544,7 @@ public partial class ControlPage : ContentPage
     {
         if (_isGroup)
         {
-            string g = cmd == "abrir" ? "up" : cmd == "cerrar" ? "down" : "stop";
+            string g = cmd == "abrir" ? "up" : cmd == "cerrar" ? "down" : cmd == "pulsar" ? "pulse" : "stop";
             try { Status.Text = await _hub.GroupTxAsync(_remoteId, g); }
             catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
             return;
