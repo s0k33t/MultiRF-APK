@@ -225,12 +225,15 @@ public partial class DevicesPage : ContentPage
         // Tipo -> dclass del hub (DCLASS_NUM=4, TEMP=3, DOOR=1, MOTION=2).
         const string tNum = "Numero (humedad, lux, potencia...)";
         var tipo = await DisplayActionSheet("Tipo de sensor", "Cancelar", null,
-            tNum, "Temperatura", "Puerta / contacto", "Movimiento");
+            tNum, "Temperatura", "Puerta / contacto", "Movimiento", "Humo", "Gas", "Fuga de agua");
         int dclass = tipo switch
         {
             "Temperatura"        => 3,
             "Puerta / contacto"  => 1,
             "Movimiento"         => 2,
+            "Humo"               => 5,
+            "Gas"                => 6,
+            "Fuga de agua"       => 7,
             string s when s == tNum => 4,
             _ => -1,   // "Cancelar" o descartado
         };
