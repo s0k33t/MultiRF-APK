@@ -20,6 +20,8 @@ public partial class DevicesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        // El navegador de catalogo HA conecta al broker LOCAL de HA: en modo remoto no se alcanza.
+        HaItem.IsEnabled = HubConfig.Mode != "remote";
         await LoadRadios();
         await Load(force: true);
         StartPolling();
