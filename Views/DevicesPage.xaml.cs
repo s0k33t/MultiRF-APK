@@ -8,7 +8,8 @@ public partial class DevicesPage : ContentPage
 {
     readonly HubClient _hub;
     IDispatcherTimer? _timer;   // sondeo en vivo (sensores + mandos detectados)
-    string _sig = "";           // firma de la última lista, para no reconstruir sin cambios
+    string _sig = "";           // firma de ESTRUCTURA: solo reconstruye si aparece/desaparece/renombra algo
+    Dictionary<string, DeviceVm> _byKey = new();   // filas actuales por Key, para actualizarlas en sitio
     bool _settingBand;
 
     public DevicesPage(HubClient hub)
@@ -22,6 +23,8 @@ public partial class DevicesPage : ContentPage
         base.OnAppearing();
         // El navegador de catalogo HA conecta al broker LOCAL de HA: en modo remoto no se alcanza.
         HaItem.IsEnabled = HubConfig.Mode != "remote";
+        _hub.OnRemoteSignal -= OnPushSignal;   // F3: push de sensores (idempotente ante varios OnAppearing)
+        _hub.OnRemoteSignal += OnPushSignal;
         await LoadRadios();
         await Load(force: true);
         StartPolling();
@@ -30,6 +33,7 @@ public partial class DevicesPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        _hub.OnRemoteSignal -= OnPushSignal;
         _timer?.Stop();
         _timer = null;
     }
@@ -38,7 +42,8 @@ public partial class DevicesPage : ContentPage
     {
         _timer?.Stop();
         _timer = Dispatcher.CreateTimer();
-        _timer.Interval = TimeSpan.FromSeconds(4);
+        // En remoto los cambios llegan por push (F3) -> sondeo lento de respaldo; en local/auto, rapido.
+        _timer.Interval = TimeSpan.FromSeconds(HubConfig.Mode == "remote" ? 20 : 4);
         _timer.Tick += async (_, _) => await Load();
         _timer.Start();
     }
@@ -128,16 +133,27 @@ public partial class DevicesPage : ContentPage
                 .Select(e => DeviceVm.FromRemote(new RfRemoteVm(e)))
                 .ToList();
 
-            // Firma: si nada cambió, no reconstruyas (evita parpadeo en cada tick).
-            var sig = string.Join("|", saved.Select(d =>
-                    {
-                        var sg = sigByDev.GetValueOrDefault(d.Id);
-                        return $"d{d.Id}:{d.Name}:{(sg is { Valida: true } ? sg.Valor.ToString("0.#") : "")}";
-                    }))
-                    + "#" + string.Join("|", detectedSensors.Select(v => v.Addr))
-                    + "#" + string.Join("|", detectedRemotes.Select(v => $"{v.Remote!.Proto}:{v.Remote!.SerialHex}:{v.Remote!.Ready}"));
-            if (!force && sig == _sig) return;
+            var all = savedVms.Concat(detectedSensors).Concat(detectedRemotes).ToList();
+
+            // Firma de ESTRUCTURA (sin valores): solo cambia si aparece/desaparece/renombra algo o
+            // cambia el estado "listo" de un mando detectado. Los valores que varian cada tick se
+            // actualizan EN SITIO (no se reconstruye la lista -> el scroll no salta).
+            var sig = string.Join("|", savedVms.Select(v => $"{v.Key}:{v.Name}"))
+                    + "#" + string.Join("|", detectedSensors.Select(v => v.Key))
+                    + "#" + string.Join("|", detectedRemotes.Select(v => $"{v.Key}:{v.Remote!.Ready}"));
+
+            if (!force && sig == _sig && _byKey.Count > 0)
+            {
+                // Misma estructura: copia solo las lecturas nuevas en las filas existentes.
+                foreach (var v in all)
+                    if (_byKey.TryGetValue(v.Key, out var cur)) cur.UpdateReadings(v.Readings);
+                return;
+            }
+
+            // Estructura distinta (o primer pintado / force): reconstruye y reindexa por Key.
             _sig = sig;
+            _byKey = new Dictionary<string, DeviceVm>();
+            foreach (var v in all) _byKey[v.Key] = v;
 
             var groups = new List<DeviceGroup>();
             if (savedVms.Count > 0) groups.Add(new DeviceGroup("Guardados", savedVms));
@@ -154,6 +170,17 @@ public partial class DevicesPage : ContentPage
         {
             Refresh.IsRefreshing = false;
         }
+    }
+
+    // F3: un sensor cambio y el hub lo empujo por el canal remoto. Actualiza la fila EN SITIO
+    // (sin reconstruir, sin saltar el scroll). Llega del hilo de MQTT -> saltar al hilo de UI.
+    void OnPushSignal(Models.SignalDto s)
+    {
+        if (s.Metric != 0) return;   // la lista solo muestra la metrica principal
+        Dispatcher.Dispatch(() =>
+        {
+            if (_byKey.TryGetValue($"d{s.DevId}", out var vm)) vm.ApplySignal(s);
+        });
     }
 
     async void OnRefresh(object? sender, EventArgs e) => await Load(force: true);
