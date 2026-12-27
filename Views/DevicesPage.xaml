@@ -7,7 +7,7 @@
     Title="Dispositivos">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="HA" Clicked="OnBrowseHa" />
+        <ToolbarItem x:Name="HaItem" Text="HA" Clicked="OnBrowseHa" />
         <ToolbarItem Text="+ MQTT" Clicked="OnAddMqtt" />
     </ContentPage.ToolbarItems>
 
