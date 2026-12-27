@@ -186,7 +186,14 @@ public class HaMqttBrowser
     static int MapDclass(string component, string devcla)
     {
         if (component == "binary_sensor")
-            return devcla is "motion" or "occupancy" or "presence" or "moving" or "vibration" ? 2 : 1;  // 2 mov, 1 puerta/contacto
+            return devcla switch
+            {
+                "smoke"                    => 5,
+                "gas" or "carbon_monoxide" => 6,
+                "moisture"                 => 7,
+                "motion" or "occupancy" or "presence" or "moving" or "vibration" => 2,
+                _                          => 1,   // puerta/contacto por defecto
+            };
         return devcla == "temperature" ? 3 : 4;   // 3 temp, 4 numero (humedad, bateria, lux...)
     }
 }
