@@ -84,11 +84,17 @@ public class MqttRemote
             var topic   = e.ApplicationMessage.Topic ?? "";
             var payload = e.ApplicationMessage.ConvertPayloadToString() ?? "";
 
-            // F3: evento push de un sensor -> lo entregamos ya parseado (mismo formato que /api/signals).
+            // F3: evento push. "kind" distingue sensor / regla / cover. Hoy el APK consume sig;
+            // rule/cover se publican ya (visibles en el broker), su consumidor va en el siguiente paso.
             if (topic.EndsWith("/evt", StringComparison.Ordinal))
             {
-                var sig = JsonSerializer.Deserialize<SignalDto>(payload, J);
-                if (sig is not null) OnSignalEvent?.Invoke(sig);
+                using var ed = JsonDocument.Parse(payload);
+                var kind = ed.RootElement.TryGetProperty("kind", out var k) ? k.GetString() : "sig";
+                if (kind is null or "sig")
+                {
+                    var sig = JsonSerializer.Deserialize<SignalDto>(payload, J);
+                    if (sig is not null) OnSignalEvent?.Invoke(sig);
+                }
                 return Task.CompletedTask;
             }
 
