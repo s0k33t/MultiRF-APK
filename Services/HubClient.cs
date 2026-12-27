@@ -27,6 +27,14 @@ public class HubClient
         _ota  = new HttpClient(new HubHttpHandler(_remote) { InnerHandler = new HttpClientHandler() }, true) { Timeout = TimeSpan.FromSeconds(180) };
     }
 
+    /// <summary>F3: evento push de un sensor por el canal remoto (reenvia el de MqttRemote). Las
+    /// paginas se suscriben via HubClient (singleton) sin conocer el transporte.</summary>
+    public event Action<SignalDto>? OnRemoteSignal
+    {
+        add    => _remote.OnSignalEvent += value;
+        remove => _remote.OnSignalEvent -= value;
+    }
+
     static string Base => HubConfig.BaseUrl.TrimEnd('/');
 
     // ---- Mandos ----
