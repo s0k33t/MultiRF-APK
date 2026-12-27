@@ -155,17 +155,31 @@ public class HaMqttBrowser
         };
     }
 
-    // "{{ value_json.temperature }}" -> "temperature"; "{{ value_json['x'] }}" -> "x"; sin value_json -> "" (crudo)
+    // Saca la clave JSON del value_template. OJO con Zigbee2MQTT, que envuelve el acceso en un
+    // guard: {% if "battery" in value_json %}{{ value_json["battery"] }}{% endif %}. El PRIMER
+    // "value_json" es el del guard (no lleva [ ni . detras) -> hay que coger el ACCESO real:
+    // value_json.temp / value_json["x"] / value_json['x']. Sin acceso (payload crudo) -> "".
     static string KeyFromTemplate(string tpl)
     {
         if (string.IsNullOrEmpty(tpl)) return "";
-        int i = tpl.IndexOf("value_json", StringComparison.Ordinal);
-        if (i < 0) return "";                                   // valor crudo o plantilla rara
-        i += "value_json".Length;
-        while (i < tpl.Length && (tpl[i] == '.' || tpl[i] == '[' || tpl[i] == '\'' || tpl[i] == '"' || tpl[i] == ' ')) i++;
-        var sb = new StringBuilder();
-        while (i < tpl.Length && (char.IsLetterOrDigit(tpl[i]) || tpl[i] == '_')) { sb.Append(tpl[i]); i++; }
-        return sb.ToString();
+        int from = 0;
+        while (true)
+        {
+            int i = tpl.IndexOf("value_json", from, StringComparison.Ordinal);
+            if (i < 0) break;
+            int j = i + "value_json".Length;
+            while (j < tpl.Length && tpl[j] == ' ') j++;                     // espacios tras value_json
+            if (j < tpl.Length && (tpl[j] == '[' || tpl[j] == '.'))          // es un ACCESO, no el guard
+            {
+                j++;                                                        // saltar [ o .
+                while (j < tpl.Length && (tpl[j] == '\'' || tpl[j] == '"' || tpl[j] == ' ')) j++;
+                var sb = new StringBuilder();
+                while (j < tpl.Length && (char.IsLetterOrDigit(tpl[j]) || tpl[j] == '_')) { sb.Append(tpl[j]); j++; }
+                if (sb.Length > 0) return sb.ToString();
+            }
+            from = i + "value_json".Length;                                 // buscar el siguiente value_json
+        }
+        return "";
     }
 
     // device_class de HA -> dclass del hub.
