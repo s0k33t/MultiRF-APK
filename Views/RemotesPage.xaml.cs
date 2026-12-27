@@ -32,7 +32,14 @@ public partial class RemotesPage : ContentPage
             await Task.WhenAll(remotesTask, groupsTask);
 
             var items = new List<RemoteListItemVm>();
-            items.AddRange(groupsTask.Result.Select(g => new RemoteListItemVm(g)));
+            // Familia del grupo: de un boton (kind 1) si todos sus miembros (mandos) son kind 1.
+            var kindById = remotesTask.Result.ToDictionary(r => r.Id, r => r.Kind);
+            bool GrupoPulso(GroupDto g)
+            {
+                var ks = (g.Members ?? new()).Where(kindById.ContainsKey).Select(id => kindById[id]).ToList();
+                return ks.Count > 0 && ks.All(k => k == 1);
+            }
+            items.AddRange(groupsTask.Result.Select(g => new RemoteListItemVm(g, GrupoPulso(g))));
             items.AddRange(remotesTask.Result.Select(r => new RemoteListItemVm(r)));
 
             // Si la lista es identica a la pintada (p.ej. al volver de Control), NO reasignes
@@ -60,7 +67,7 @@ public partial class RemotesPage : ContentPage
         {
             if (sender is CollectionView cv) cv.SelectedItem = null;   // permite re-tocar el mismo
             if (vm.IsGroup)
-                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind=0&proto=0&grp=1");
+                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto=0&grp=1");
             else
                 await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
         }
