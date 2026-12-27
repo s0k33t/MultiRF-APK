@@ -3,6 +3,7 @@ using System.Text.Json;
 using MQTTnet;
 using MQTTnet.Client;
 using Microsoft.Maui.Storage;
+using System.Security.Cryptography.X509Certificates;
 
 namespace MultiRfApp.Services;
 
@@ -52,12 +53,13 @@ public class MqttRemote
                 .WithTcpServer(host, port)
                 .WithCredentials(user, pass)
                 .WithCleanSession(true)
-                // OJO: validacion de cert PERMISIVA para el bring-up. TODO produccion: fijar la CA
-                // de hyperion (o validar host+CA) en vez de aceptar cualquier certificado.
                 .WithTlsOptions(o =>
                 {
                     o.UseTls(true);
-                    o.WithCertificateValidationHandler(_ => true);
+                    var caPem = HubConfig.RemoteCaPem;
+                    if (!string.IsNullOrWhiteSpace(caPem))
+                        o.WithCertificateValidationHandler(ctx => ValidarContraCa(ctx, caPem));
+                    // sin CA: validacion por defecto del sistema (raices publicas, p.ej. Let's Encrypt)
                 })
                 .Build();
 
@@ -85,6 +87,28 @@ public class MqttRemote
         }
         catch { /* mensaje que no parsea: se ignora */ }
         return Task.CompletedTask;
+    }
+
+    // Pinning: el cert del servidor debe encadenar a la CA configurada. Sin CA no se instala este
+    // handler y rige la validacion por defecto del sistema (raices publicas). Aqui comprobamos la
+    // cadena contra NUESTRA CA (no el hostname: el broker de pruebas se alcanza por IP).
+    static bool ValidarContraCa(MqttClientCertificateValidationEventArgs ctx, string caPem)
+    {
+        try
+        {
+            if (ctx.Certificate is null) return false;
+            using var ca   = X509Certificate2.CreateFromPem(caPem);
+            using var leaf = new X509Certificate2(ctx.Certificate);
+            var chain = new X509Chain();
+            chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+            chain.ChainPolicy.CustomTrustStore.Add(ca);
+            if (ctx.Chain is not null)
+                foreach (var el in ctx.Chain.ChainElements)
+                    chain.ChainPolicy.ExtraStore.Add(el.Certificate);
+            return chain.Build(leaf);
+        }
+        catch { return false; }
     }
 
     /// <summary>Envia un comando y espera la respuesta. Lanza en timeout o si no hay config.</summary>
