@@ -239,7 +239,7 @@ public static class ProtoNames
     public static IReadOnlyList<string> All => N;
 
     // Protos con tratamiento especial en el alta (indices del enum).
-    public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8;
+    public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8, KEELOQ = 15;
 }
 
 /// <summary>Color de badge por protocolo (enum 0..12), fondo sólido + texto blanco.</summary>
@@ -301,6 +301,7 @@ public static class RemoteTypes
         10 => new (int, string)[] { (1, "1 botón (pulso · una puerta)") },                          // Gol4
         11 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón") },         // HCS101
         12 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // MIK
+        15 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón (pulso · garaje)") }, // KeeLoq generico
         _  => new (int, string)[] { (0, "Genérico") },
     };
 }
@@ -309,7 +310,7 @@ public static class RemoteTypes
 /// Devmel): el cliente busca su marca/modelo y nosotros resolvemos el proto interno. Crece
 /// añadiendo filas. Solo marcas/modelos SOPORTADOS y validados; se añaden más al validarlos.
 /// Verificado contra Devmel (golden vectors) + hardware, dic 2026.</summary>
-public record BrandModel(string Marca, string Modelo, int Proto)
+public record BrandModel(string Marca, string Modelo, int Proto, int Variant = -1)
 {
     public string Display => string.IsNullOrEmpty(Modelo) ? Marca : $"{Marca} · {Modelo}";
 }
@@ -332,7 +333,42 @@ public static class BrandCatalog
         new("Somfy",      "RTS",                                 0),
         new("Somfy",      "io (868)",                            9),
         new("V2",         "Phoenix / Handy (Able)",              4),
+        // --- KeeLoq generico (proto 15). El 4o campo = indice de marca (rsv2): DEBE coincidir
+        //     con la tabla KL[] de tx_keeloq.cpp en el firmware. MK/learning de AirSend. ---
+        new("Allmatic",    "CLARUS",                             15, 18),
+        new("Apil",        "TECH3",                              15, 19),
+        new("Beninca",     "/ Allmatic",                         15, 20),
+        new("Celinsa",     "/ Hauss",                            15, 2),
+        new("Chamberlain", "54332E / Homentry",                  15, 0),
+        new("Chamberlain", "TCTX",                               15, 1),
+        new("Dea",         "",                                   15, 3),
+        new("Dickert",     "S10-433",                            15, 4),
+        new("EcoStar",     "/ Hormann / Tubauto",                15, 21),
+        new("Evology",     "Evogo",                              15, 5),
+        new("Faac",        "XT 433 RC",                          15, 22),
+        new("Fadini",      "Jubi / Siti",                        15, 6),
+        new("France combi","eh201",                             15, 25),
+        new("Genius",      "/ Adyx",                             15, 23),
+        new("Gibidi",      "AU16xx / AU3000",                    15, 7),
+        new("Jolly Motor", "Jolly Sat",                          15, 8),
+        new("Mhouse",      "/ Moovo / Nice",                     15, 9),
+        new("Motorline",   "FALK / MX",                          15, 24),
+        new("Nice",        "SM2 / SM4",                          15, 13),
+        new("Normstahl",   "EA433 / T433",                       15, 10),
+        new("Rademacher",  "/ Skymaster / Isea",                 15, 12),
+        new("Scs Sentinel","DTR",                               15, 14),
+        new("Seateam",     "Head 433",                           15, 11),
+        new("Teleco",      "/ Selve / Tousek / Eveno",           15, 15),
+        new("Novoferm",    "/ Tormatic / Schartec",              15, 16),
+        new("Wayne Dalton","E2F PUSH",                           15, 17),
     };
+
+    /// <summary>Nombre de marca de una fila KeeLoq por su indice (rsv2), para el badge.</summary>
+    public static string KeeloqName(int variant)
+    {
+        foreach (var it in Items) if (it.Proto == 15 && it.Variant == variant) return it.Marca;
+        return "KeeLoq";
+    }
 }
 
 /// <summary>Fila de la lista de Mandos: un MANDO (tap -> control; menu renombrar/borrar) o un
@@ -356,7 +392,7 @@ public class RemoteListItemVm
         Kind = d.Kind;
         Proto = d.Proto;
         IsGroup = false;
-        BadgeText = ProtoNames.Of(d.Proto);
+        BadgeText = d.Proto == ProtoNames.KEELOQ ? BrandCatalog.KeeloqName(d.Variant) : ProtoNames.Of(d.Proto);
         BadgeColor = ProtoPalette.Of(d.Proto);
         ShowMenu = true;
     }
