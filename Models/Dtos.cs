@@ -415,12 +415,21 @@ public class RfRemoteVm
 }
 
 /// <summary>Vista de una regla para la lista.</summary>
-public class RuleVm
+public class RuleVm : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public int Id { get; }
     public string Name { get; }
     public string Subtitle { get; }
-    public bool IsActive { get; set; }
+
+    bool _isActive;
+    public bool IsActive
+    {
+        get => _isActive;
+        set { if (_isActive == value) return; _isActive = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsActive))); }
+    }
+
     public bool Latched { get; }
 
     public RuleVm(RuleDto d)
