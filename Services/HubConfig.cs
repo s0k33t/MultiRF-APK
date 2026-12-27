@@ -51,4 +51,12 @@ public static class HubConfig
         get => Preferences.Get("rem_hubid", "");
         set => Preferences.Set("rem_hubid", value);
     }
+
+    /// <summary>CA del servidor remoto (PEM) para verificar el broker (pinning). Vacío = validación
+    /// por defecto del sistema (raíces públicas, p.ej. Let's Encrypt). No es secreto: la CA es pública.</summary>
+    public static string RemoteCaPem
+    {
+        get => Preferences.Get("rem_ca", "");
+        set => Preferences.Set("rem_ca", value);
+    }
 }
