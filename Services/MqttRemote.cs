@@ -4,6 +4,7 @@ using MQTTnet;
 using MQTTnet.Client;
 using Microsoft.Maui.Storage;
 using System.Security.Cryptography.X509Certificates;
+using MultiRfApp.Models;
 
 namespace MultiRfApp.Services;
 
@@ -23,6 +24,11 @@ public class MqttRemote
     string _topicBase = "";
 
     static readonly TimeSpan ReqTimeout = TimeSpan.FromSeconds(20);
+    static readonly JsonSerializerOptions J = new(JsonSerializerDefaults.Web);
+
+    /// <summary>F3: evento push de un sensor (multirf/&lt;hubid&gt;/evt). El APK lo consume para
+    /// refrescar la UI al vuelo sin sondear. Se dispara desde el hilo de MQTTnet.</summary>
+    public event Action<SignalDto>? OnSignalEvent;
 
     async Task EnsureConnectedAsync(CancellationToken ct)
     {
@@ -65,7 +71,8 @@ public class MqttRemote
 
             await _client.ConnectAsync(opts, ct);
             await _client.SubscribeAsync(new MqttClientSubscribeOptionsBuilder()
-                .WithTopicFilter($"{_topicBase}/res/#").Build(), ct);
+                .WithTopicFilter($"{_topicBase}/res/#")
+                .WithTopicFilter($"{_topicBase}/evt").Build(), ct);   // F3: eventos push de sensores
         }
         finally { _connLock.Release(); }
     }
@@ -74,7 +81,18 @@ public class MqttRemote
     {
         try
         {
+            var topic   = e.ApplicationMessage.Topic ?? "";
             var payload = e.ApplicationMessage.ConvertPayloadToString() ?? "";
+
+            // F3: evento push de un sensor -> lo entregamos ya parseado (mismo formato que /api/signals).
+            if (topic.EndsWith("/evt", StringComparison.Ordinal))
+            {
+                var sig = JsonSerializer.Deserialize<SignalDto>(payload, J);
+                if (sig is not null) OnSignalEvent?.Invoke(sig);
+                return Task.CompletedTask;
+            }
+
+            // res/<reqid>: respuesta a un comando -> desbloquea su RequestAsync.
             using var doc = JsonDocument.Parse(payload);
             var root = doc.RootElement;
             var reqid = root.TryGetProperty("reqid", out var r) ? r.GetString() ?? "" : "";
