@@ -76,25 +76,32 @@ public class HaMqttBrowser
         var lista = found.Values.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
         // Marcar los que ya estan dados de alta en el hub (sensores MQTT = Source 2).
-        // El addr del hub es FNV-1a 32b del topic -> "mq" + 8 hex; lo replicamos para cruzar.
+        // El addr del hub es FNV-1a 32b de topic(+clave) -> "mq" + 8 hex; lo replicamos para cruzar.
         try
         {
             var devs = await _hub.GetDevicesAsync(ct);
             var yaAlta = devs.Where(d => d.Source == 2)
                              .Select(d => d.Addr)
                              .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var e in lista) e.Added = yaAlta.Contains(AddrForTopic(e.StateTopic));
+            foreach (var e in lista) e.Added = yaAlta.Contains(AddrForTopic(e.StateTopic, e.Key));
         }
         catch { /* si falla /api/devices, simplemente no marcamos */ }
 
         return lista;
     }
 
-    /// <summary>Replica exacta del hash del firmware (httpd_devices.cpp): FNV-1a 32b del topic -> "mq"+8hex.</summary>
-    public static string AddrForTopic(string topic)
+    /// <summary>Replica exacta del hash del firmware (httpd_devices.cpp): FNV-1a 32b de
+    /// topic(+clave) -> "mq"+8hex. La clave entra con un separador 0x1f; sin clave (valor crudo)
+    /// el hash queda igual que antes.</summary>
+    public static string AddrForTopic(string topic, string key)
     {
         uint h = 2166136261u;
         foreach (byte b in System.Text.Encoding.UTF8.GetBytes(topic)) { h ^= b; h *= 16777619u; }
+        if (!string.IsNullOrEmpty(key))
+        {
+            h ^= 0x1f; h *= 16777619u;               // separador topic|clave (identico al firmware)
+            foreach (byte b in System.Text.Encoding.UTF8.GetBytes(key)) { h ^= b; h *= 16777619u; }
+        }
         return "mq" + h.ToString("x8");
     }
 
