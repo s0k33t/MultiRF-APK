@@ -452,8 +452,10 @@ public class GroupVm
     public string Name { get; }
     public string MembersLabel { get; }
     public string MemberCsv { get; }
+    public bool IsPulse { get; }          // grupo de un boton (miembros kind 1) -> un solo "Pulsar"
+    public bool IsMove => !IsPulse;       // resto -> subir/stop/bajar
 
-    public GroupVm(GroupDto g, IReadOnlyDictionary<int, string> names)
+    public GroupVm(GroupDto g, IReadOnlyDictionary<int, string> names, bool pulso = false)
     {
         Id = g.Id;
         Name = string.IsNullOrWhiteSpace(g.Name) ? $"Grupo {g.Id}" : g.Name;
@@ -462,6 +464,7 @@ public class GroupVm
         MembersLabel = mem.Count == 0
             ? "(sin mandos)"
             : string.Join(", ", mem.Select(id => names.TryGetValue(id, out var n) ? n : $"#{id}"));
+        IsPulse = pulso;
     }
 }
 
