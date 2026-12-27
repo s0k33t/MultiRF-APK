@@ -144,10 +144,11 @@ public class HubClient
 
     /// <summary>POST /api/devices/mqtt?topic=&name=&dclass=[&key=] -> sensor externo por MQTT (B).
     /// key = campo JSON a leer del payload; vacio = el payload entero es el valor.</summary>
-    public async Task<string> AddMqttSensorAsync(string topic, string name, int dclass, string? key, CancellationToken ct = default)
+    public async Task<string> AddMqttSensorAsync(string topic, string name, int dclass, string? key, string? unit = null, CancellationToken ct = default)
     {
         var url = $"{Base}/api/devices/mqtt?topic={Uri.EscapeDataString(topic)}&name={Uri.EscapeDataString(name)}&dclass={dclass}";
-        if (!string.IsNullOrEmpty(key)) url += $"&key={Uri.EscapeDataString(key)}";
+        if (!string.IsNullOrEmpty(key))  url += $"&key={Uri.EscapeDataString(key)}";
+        if (!string.IsNullOrEmpty(unit)) url += $"&unit={Uri.EscapeDataString(unit)}";   // %/ppm/lx... para mostrar la lectura
         using var resp = await _http.PostAsync(url, null, ct);
         return await resp.Content.ReadAsStringAsync(ct);
     }
