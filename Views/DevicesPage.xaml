@@ -9,6 +9,7 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem x:Name="HaItem" Text="HA" Clicked="OnBrowseHa" />
         <ToolbarItem Text="+ MQTT" Clicked="OnAddMqtt" />
+        <ToolbarItem Text="Ignorados" Clicked="OnManageIgnored" />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*">
@@ -58,6 +59,8 @@
                                             BackgroundColor="{StaticResource AppAccent}" TextColor="White" HeightRequest="38" Padding="16,0" />
                                     <Button Text="Añadir" IsVisible="{Binding ShowAnadir}" Clicked="OnAddRemote"
                                             BackgroundColor="{StaticResource AppAccent}" TextColor="White" HeightRequest="38" Padding="16,0" />
+                                    <Button Text="Ignorar" IsVisible="{Binding ShowIgnorar}" Clicked="OnIgnore"
+                                            BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" HeightRequest="38" Padding="12,0" />
                                     <Button Text="⋯" IsVisible="{Binding ShowMenu}" Clicked="OnManage"
                                             BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" FontSize="20" WidthRequest="44" />
                                 </HorizontalStackLayout>
