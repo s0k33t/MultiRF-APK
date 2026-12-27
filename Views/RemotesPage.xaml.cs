@@ -7,6 +7,7 @@ namespace MultiRfApp.Views;
 public partial class RemotesPage : ContentPage
 {
     readonly HubClient _hub;
+    string _sig = "";   // firma de la lista pintada: no reconstruir si no cambio (no salta el scroll)
 
     public RemotesPage(HubClient hub)
     {
@@ -33,6 +34,12 @@ public partial class RemotesPage : ContentPage
             var items = new List<RemoteListItemVm>();
             items.AddRange(groupsTask.Result.Select(g => new RemoteListItemVm(g)));
             items.AddRange(remotesTask.Result.Select(r => new RemoteListItemVm(r)));
+
+            // Si la lista es identica a la pintada (p.ej. al volver de Control), NO reasignes
+            // ItemsSource: reconstruirla tira el scroll arriba. Firma por tipo+id+nombre.
+            var sig = string.Join("|", items.Select(v => $"{(v.IsGroup ? "g" : "r")}{v.Id}:{v.Name}"));
+            if (sig == _sig && List.ItemsSource != null) return;
+            _sig = sig;
             List.ItemsSource = items;
         }
         catch (Exception ex)
