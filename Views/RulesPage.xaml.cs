@@ -17,7 +17,26 @@ public partial class RulesPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _hub.OnRemoteRule -= OnPushRule;   // F3: toggle de regla al vuelo (idempotente)
+        _hub.OnRemoteRule += OnPushRule;
         await Load();
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _hub.OnRemoteRule -= OnPushRule;
+    }
+
+    // F3: el hub empujo un cambio de estado de regla -> mueve el switch EN SITIO (sin recargar).
+    void OnPushRule(int id, bool activa)
+    {
+        Dispatcher.Dispatch(() =>
+        {
+            if (List.ItemsSource is IEnumerable<RuleVm> vms)
+                foreach (var vm in vms)
+                    if (vm.Id == id) { vm.IsActive = activa; break; }
+        });
     }
 
     async Task Load()
