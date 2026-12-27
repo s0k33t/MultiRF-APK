@@ -46,9 +46,31 @@ public partial class ControlPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _hub.OnRemoteCover -= OnPushCover;   // F3: posicion de cover al vuelo (idempotente)
+        _hub.OnRemoteCover += OnPushCover;
         if (_isGroup) { Status.Text = "Grupo"; BuildPad(); return; }  // grupo: sin cover; up/stop/down por /api/groups/tx
         await ResolveCover();  // primero el cover -> uid + caps
         BuildPad();            // el pad usa kind/proto (layout) y caps (comando)
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _hub.OnRemoteCover -= OnPushCover;
+    }
+
+    // F3: el hub leyo una posicion real y la empujo -> actualiza los sliders si es ESTE cover.
+    // DragCompleted es quien envia, no fijar Value, asi que esto no manda ningun comando.
+    void OnPushCover(long uid, int pos, int tilt)
+    {
+        if (!_isCover || uid != _coverUid) return;
+        Dispatcher.Dispatch(() =>
+        {
+            _pos = pos; _tilt = tilt;
+            if (_posSlider  != null && pos  >= 0) _posSlider.Value  = 100 - pos;    // slider en % abierta
+            if (_tiltSlider != null && tilt >= 0) _tiltSlider.Value = 100 - tilt;
+            Status.Text = $"Posición: {pos}% cerrada" + (tilt >= 0 ? $" · orientación {tilt}%" : "") + " (push)";
+        });
     }
 
     async Task ResolveCover()
