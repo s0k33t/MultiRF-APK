@@ -27,14 +27,18 @@ public class RuleEditPage : ContentPage
     const int BTN_ANY = 255;
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    static readonly Color CardBg = Color.FromArgb("#FFFFFF");
-    static readonly Color RowBg = Color.FromArgb("#EEF1F5");
-    static readonly Color Line = Color.FromArgb("#E3E7EC");
-    static readonly Color Muted = Color.FromArgb("#6B7280");
-    static readonly Color Text = Color.FromArgb("#1F2430");
-    static readonly Color PageBg = Color.FromArgb("#F2F4F7");
-    static readonly Color Accent = Color.FromArgb("#2563EB");
-    static readonly Color Blue = Color.FromArgb("#2563EB");
+    // Colores del tema (RFKnife): se leen de los tokens App* en cada acceso, asi la pagina sigue
+    // el tema claro/oscuro (la ventana se reconstruye al cambiar de tema) y toma el acento granate.
+    static Color Res(string key) =>
+        Application.Current?.Resources.TryGetValue(key, out var v) == true && v is Color c ? c : Colors.Gray;
+    static Color CardBg => Res("AppCardBg");
+    static Color RowBg  => Res("AppRowBg");
+    static Color Line   => Res("AppCardBorder");
+    static Color Muted  => Res("AppMuted");
+    static Color Text   => Res("AppText");
+    static Color PageBg => Res("AppPageBg");
+    static Color Accent => Res("AppAccent");
+    static Color Blue   => Res("AppAccent");
 
     readonly HubClient _hub;
 
@@ -223,7 +227,7 @@ public class RuleEditPage : ContentPage
         _root.Add(save);
         if (_d.Id > 0)
         {
-            var del = new Button { Text = "Eliminar regla", BackgroundColor = Color.FromArgb("#B91C1C"), TextColor = Colors.White, CornerRadius = 10 };
+            var del = new Button { Text = "Eliminar regla", BackgroundColor = Res("AppDanger"), TextColor = Colors.White, CornerRadius = 10 };
             del.Clicked += async (s, e) => await DeleteRule();
             _root.Add(del);
         }
