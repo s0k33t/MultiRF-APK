@@ -29,12 +29,14 @@
         <DataTemplate x:Key="TplRemoteTile">
             <Border Margin="0" Padding="12" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
                     BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 14">
-                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6" HeightRequest="118">
-                    <Button Grid.Row="0" Text="⋯" FontSize="18" HeightRequest="26" Padding="0"
-                            HorizontalOptions="End" VerticalOptions="Start" IsVisible="{Binding ShowMenu}"
-                            BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
-                    <Label Grid.Row="1" Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}"
-                           VerticalOptions="Center" LineBreakMode="TailTruncation" MaxLines="2" />
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" HeightRequest="100">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}"
+                               VerticalOptions="Start" LineBreakMode="TailTruncation" MaxLines="2" />
+                        <Button Grid.Column="1" Text="⋯" FontSize="18" HeightRequest="26" WidthRequest="32" Padding="0"
+                                VerticalOptions="Start" IsVisible="{Binding ShowMenu}"
+                                BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
+                    </Grid>
                     <Border Grid.Row="2" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
                             StrokeShape="RoundRectangle 9" HorizontalOptions="Start">
                         <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
@@ -50,10 +52,10 @@
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnGroupTap" />
                 </Border.GestureRecognizers>
-                <Grid RowDefinitions="*,Auto" RowSpacing="6" HeightRequest="96">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8" HeightRequest="90">
                     <Label Grid.Row="0" Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}"
-                           VerticalOptions="Center" LineBreakMode="TailTruncation" MaxLines="2" />
-                    <Border Grid.Row="1" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
+                           VerticalOptions="Start" LineBreakMode="TailTruncation" MaxLines="2" />
+                    <Border Grid.Row="2" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
                             StrokeShape="RoundRectangle 9" HorizontalOptions="Start">
                         <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
                     </Border>
