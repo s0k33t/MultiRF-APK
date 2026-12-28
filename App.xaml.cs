@@ -36,8 +36,35 @@ public partial class App : Application
             _        => AppTheme.Unspecified,   // auto = sigue el sistema
         };
         SyncThemeDict();
+        UpdateNativeBars();
         if (rebuild)
             Dispatcher.Dispatch(() => { if (Windows.Count > 0) Windows[0].Page = new AppShell(); });
+    }
+
+    /// <summary>Sincroniza la barra de estado y la de navegacion de Android con el tema EFECTIVO
+    /// (chrome claro/oscuro + color de iconos). Hace falta hacerlo en codigo porque el tema se
+    /// puede forzar (claro/oscuro) independientemente del sistema, cosa que los recursos day/night
+    /// no cubren. Si la ventana aun no existe (arranque), no hace nada y lo repite MainActivity.OnResume.</summary>
+    public void UpdateNativeBars()
+    {
+#if ANDROID
+        try
+        {
+            var window = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window;
+            if (window is null) return;
+            bool dark = EffectiveDark();
+            var chrome = Android.Graphics.Color.ParseColor(dark ? "#272936" : "#F9F5F3");
+            window.SetStatusBarColor(chrome);
+            window.SetNavigationBarColor(chrome);
+            var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+            if (controller is not null)
+            {
+                controller.AppearanceLightStatusBars = !dark;        // iconos oscuros sobre chrome claro
+                controller.AppearanceLightNavigationBars = !dark;
+            }
+        }
+        catch { /* ventana no lista todavia: lo hara MainActivity.OnResume */ }
+#endif
     }
 
     bool EffectiveDark()
