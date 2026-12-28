@@ -64,7 +64,13 @@ public partial class AppShell : Shell
             && args.Source != ShellNavigationSource.ShellItemChanged)
             return;
         var nav = Navigation;
-        if (nav is null || nav.NavigationStack.Count <= 1) return;
-        Dispatcher.Dispatch(async () => { try { await nav.PopToRootAsync(false); } catch { /* best-effort */ } });
+        var stack = nav?.NavigationStack;
+        if (stack is null || stack.Count <= 1) return;
+        // Solo las paginas abiertas desde el menu hamburguesa se resetean al cambiar de tab; los
+        // drill-downs (Control, editor de automatizacion, ajustes avanzados) se mantienen. Open()
+        // vacia el tab antes de apilar una pagina de menu, asi que la de menu es la 1a apilada.
+        var firstPushed = stack[1];
+        if (firstPushed is AddPage or GroupsPage or VarsPage or SettingsPage)
+            Dispatcher.Dispatch(async () => { try { await nav.PopToRootAsync(false); } catch { /* best-effort */ } });
     }
 }
