@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using System.ComponentModel;
 using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Controls;
 
 namespace MultiRfApp.Models;
 
@@ -248,9 +249,11 @@ public static class ProtoNames
     public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8, KEELOQ = 15;
 }
 
-/// <summary>Color de badge por protocolo (enum 0..12), fondo sólido + texto blanco.</summary>
+/// <summary>Color de badge por protocolo. Estilo "soft": texto de color saturado sobre
+/// fondo tenue, generado desde el tono base y adaptado al tema claro/oscuro.</summary>
 public static class ProtoPalette
 {
+    // Tono base (saturado) por protocolo 0..12; de aqui se derivan texto y fondo del badge.
     static readonly string[] Hex =
     {
         "#3B82F6", // 0 RTS
@@ -267,9 +270,41 @@ public static class ProtoPalette
         "#DB2777", // 11 HCS101
         "#475569", // 12 MIK
     };
-    public static Color Of(int p) => Color.FromArgb(
-        p == ProtoNames.KEELOQ ? "#EA580C"                        // KeeLoq (15): color propio (las marcas se distinguen por el texto del badge)
+
+    /// <summary>Tono base solido de un protocolo; KeeLoq (15) tiene color propio.</summary>
+    public static Color Base(int p) => Color.FromArgb(
+        p == ProtoNames.KEELOQ ? "#EA580C"
         : (p >= 0 && p < Hex.Length ? Hex[p] : "#475569"));
+
+    // --- mezcla y deteccion de tema (lee los recursos activos, como RuleEditPage) ---
+    static Color Mix(Color a, Color b, double t) => new Color(
+        (float)(a.Red   + (b.Red   - a.Red)   * t),
+        (float)(a.Green + (b.Green - a.Green) * t),
+        (float)(a.Blue  + (b.Blue  - a.Blue)  * t));
+
+    static Color Resource(string key, Color fallback) =>
+        Application.Current?.Resources.TryGetValue(key, out var v) == true && v is Color c ? c : fallback;
+
+    static bool Dark()
+    {
+        var bg = Resource("AppPageBg", Color.FromArgb("#F1EEEC"));
+        return (bg.Red * 0.299 + bg.Green * 0.587 + bg.Blue * 0.114) < 0.5;
+    }
+
+    /// <summary>Color del TEXTO del badge a partir de un tono base.</summary>
+    public static Color SoftText(Color baseC) =>
+        Dark() ? Mix(baseC, Colors.White, 0.55) : Mix(baseC, Colors.Black, 0.22);
+
+    /// <summary>Fondo tenue del badge a partir de un tono base.</summary>
+    public static Color SoftBg(Color baseC) =>
+        Dark() ? Mix(baseC, Resource("AppCardBg", Color.FromArgb("#30323F")), 0.82)
+               : Mix(baseC, Colors.White, 0.85);
+
+    public static Color TextOf(int p) => SoftText(Base(p));
+    public static Color BgOf(int p)   => SoftBg(Base(p));
+
+    /// <summary>Compat: color solido antiguo (ya no se usa como fondo del badge).</summary>
+    public static Color Of(int p) => Base(p);
 }
 
 /// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
@@ -416,7 +451,8 @@ public class RemoteListItemVm
     public int Proto { get; }
     public bool IsGroup { get; }
     public string BadgeText { get; }
-    public Color BadgeColor { get; }
+    public Color BadgeColor { get; }   // color del TEXTO del badge (estilo soft)
+    public Color BadgeBg { get; }      // fondo tenue del badge
     public bool ShowMenu { get; }
 
     public RemoteListItemVm(RemoteDto d)
@@ -427,7 +463,8 @@ public class RemoteListItemVm
         Proto = d.Proto;
         IsGroup = false;
         BadgeText = ProtoNames.Label(d.Proto, d.Variant);
-        BadgeColor = ProtoPalette.Of(d.Proto);
+        BadgeColor = ProtoPalette.TextOf(d.Proto);
+        BadgeBg = ProtoPalette.BgOf(d.Proto);
         ShowMenu = true;
     }
 
@@ -439,7 +476,9 @@ public class RemoteListItemVm
         Proto = -1;
         IsGroup = true;
         BadgeText = "Grupo";
-        BadgeColor = Color.FromArgb("#455A64");   // azul-gris, distinto de los badges de protocolo
+        var gBase = Color.FromArgb("#64748B");    // gris-azulado neutro para el grupo
+        BadgeColor = ProtoPalette.SoftText(gBase);
+        BadgeBg = ProtoPalette.SoftBg(gBase);
         ShowMenu = false;  // sin menu aqui; la gestion del grupo vive en la pestaña de Grupos
     }
 }
