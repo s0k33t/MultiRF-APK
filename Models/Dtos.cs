@@ -689,16 +689,6 @@ public class DeviceVm : INotifyPropertyChanged
     static int InferClass(int? door, int? motion, int? temp)
         => door.HasValue ? 1 : motion.HasValue ? 2 : temp.HasValue ? 3 : 0;
 
-    // Lectura a mostrar: la adjunta de /api/devices (BLE/433) y, si no la hay, la de /api/signals
-    // (sensores MQTT, cuyo valor vive en la capa de senales del hub, no en las tablas de escaneo).
-    static string ReadingsFor(DeviceDto d, SignalDto? sig)
-    {
-        var live = BuildReadings(d.TempC100, d.HumiC100, d.Batt, d.Door, d.Motion, d.Rssi, d.AgeMs);
-        if (live != "sin lectura en vivo") return live;
-        if (sig is { Valida: true }) return SignalReading(sig);
-        return live;
-    }
-
     /// <summary>Push (F3): llega UNA metrica -> actualiza su pieza y recompone la linea.</summary>
     public void ApplySignal(SignalDto s)
     {
@@ -755,13 +745,6 @@ public class DeviceVm : INotifyPropertyChanged
         foreach (var p in _pieces) if (p is not null) parts.Add(p);
         if (_tail is not null) parts.Add(_tail);
         return parts.Count > 0 ? string.Join(" · ", parts) : "sin lectura en vivo";
-    }
-
-    static string SignalReading(SignalDto s)
-    {
-        if (s.Tipo == 0) return s.Valor != 0 ? "activo" : "inactivo";   // binario (puerta/mov)
-        var u = string.IsNullOrEmpty(s.Unidad) ? "" : $" {s.Unidad}";
-        return $"{s.Valor:0.#}{u}";
     }
 
     static string BuildReadings(int? temp, int? humi, int? batt, int? door, int? motion, int? rssi, long? ageMs)
