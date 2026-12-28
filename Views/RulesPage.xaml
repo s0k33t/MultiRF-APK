@@ -7,8 +7,6 @@
     Title="Automatizaciones">
 
     <Grid>
-        <Image Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}"
-               Aspect="AspectFill" InputTransparent="True" />
         <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
             <CollectionView x:Name="List" Margin="12">
                 <CollectionView.EmptyView>
