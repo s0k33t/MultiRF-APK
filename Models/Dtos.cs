@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using System.ComponentModel;
+using System.Linq;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Storage;
@@ -726,13 +727,40 @@ public class MemberPick : INotifyPropertyChanged
 /// y la variante clara/oscura del tema activo.</summary>
 public static class DeviceIcons
 {
+    // Catalogo elegible para sensores: auto + tipos de sensor + las estancias del catalogo de
+    // mandos (RemoteIcons.Options empieza por auto/persiana/garaje; el resto son estancias).
+    public static readonly (string Key, string Label)[] Options =
+        new (string Key, string Label)[]
+        {
+            ("auto",                 "Automático (por tipo)"),
+            ("ic_sensor",            "Temperatura"),
+            ("ic_sensor_humedad",    "Humedad"),
+            ("ic_sensor_puerta",     "Puerta / ventana"),
+            ("ic_sensor_movimiento", "Movimiento"),
+            ("ic_rf",                "RF genérico"),
+        }.Concat(RemoteIcons.Options.Skip(3)).ToArray();
+
+    static string PrefKey(string deviceKey) => $"device_icon_{deviceKey}";
+    public static string GetOverride(string deviceKey) => Preferences.Get(PrefKey(deviceKey), "auto");
+    public static void SetOverride(string deviceKey, string? key) => Preferences.Set(PrefKey(deviceKey), string.IsNullOrEmpty(key) ? "auto" : key);
+
     public static string PngFor(DeviceVm d)
     {
-        var baseName = BaseFor(d);
+        var ov = GetOverride(d.Key);
+        var baseName = (ov != "auto" && !string.IsNullOrEmpty(ov)) ? ov : AutoBase(d);
         return ProtoPalette.IsDark() ? baseName + "_dark.png" : baseName + ".png";
     }
 
-    static string BaseFor(DeviceVm d)
+    /// <summary>PNG a mostrar en el selector para una clave (resuelve "auto" al tipo de este sensor)
+    /// y aplica la variante de tema.</summary>
+    public static string DisplayPng(string key, DeviceVm d)
+    {
+        var baseName = (key == "auto") ? AutoBase(d) : key;
+        return ProtoPalette.IsDark() ? baseName + "_dark.png" : baseName + ".png";
+    }
+
+    /// <summary>Icono automatico por tipo (Dclass del firmware + nombre), sin override.</summary>
+    public static string AutoBase(DeviceVm d)
     {
         if (d.IsRemote) return "ic_rf";                      // mando detectado por RX (no es sensor)
         switch (d.Dclass)                                    // clase del firmware
