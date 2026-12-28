@@ -236,6 +236,9 @@ public static class ProtoNames
     static readonly string[] N =
         { "Somfy RTS", "Nice FloR-S", "Enjoy", "Ditec ZEN·C", "V2 Phoenix", "Came", "AOK", "Cherubini", "BFT", "Somfy io", "Ditec ZEN", "Otello", "MIK" };
     public static string Of(int p) => (p >= 0 && p < N.Length) ? N[p] : $"proto{p}";
+    /// <summary>Etiqueta de cara al cliente: KeeLoq (proto 15) -> marca por variante; el resto -> nombre de proto.</summary>
+    public static string Label(int proto, int variant) =>
+        proto == KEELOQ ? BrandCatalog.KeeloqName(variant) : Of(proto);
     public static IReadOnlyList<string> All => N;
 
     // Protos con tratamiento especial en el alta (indices del enum).
@@ -392,7 +395,7 @@ public class RemoteListItemVm
         Kind = d.Kind;
         Proto = d.Proto;
         IsGroup = false;
-        BadgeText = d.Proto == ProtoNames.KEELOQ ? BrandCatalog.KeeloqName(d.Variant) : ProtoNames.Of(d.Proto);
+        BadgeText = ProtoNames.Label(d.Proto, d.Variant);
         BadgeColor = ProtoPalette.Of(d.Proto);
         ShowMenu = true;
     }
@@ -440,7 +443,7 @@ public class RfRemoteVm
         Hint = d.Proto == 9 ? "pulsa PROG y luego un botón"
              : d.Proto == ProtoNames.BFT ? "pulsa un botón normal para completar"
              : "pulsa un botón para completar";
-        Title = $"{ProtoNames.Of(d.Proto)} · {d.Serial}";
+        Title = $"{ProtoNames.Label(d.Proto, d.Variant)} · {d.Serial}";
         var p = new List<string>();
         if (d.Proto == ProtoNames.V2) p.Add($"botón {d.Button}");
         p.Add($"rolling {d.Rolling}");
@@ -651,7 +654,7 @@ public class DeviceVm : INotifyPropertyChanged
 
     public static DeviceVm FromRemote(RfRemoteVm rm) => new(
         $"m{rm.Proto}:{rm.SerialHex}",
-        $"{ProtoNames.Of(rm.Proto)} · mando", ProtoNames.Of(rm.Proto), $"#{rm.SerialHex}", rm.Sub, false,
+        $"{ProtoNames.Label(rm.Proto, rm.Variant)} · mando", ProtoNames.Label(rm.Proto, rm.Variant), $"#{rm.SerialHex}", rm.Sub, false,
         0, 0, 0, isRemote: true, remote: rm);
 
     static int InferClass(int? door, int? motion, int? temp)
