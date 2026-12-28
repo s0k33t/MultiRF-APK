@@ -6,11 +6,11 @@
     Title="Control">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24" Spacing="16">
-            <Label x:Name="Status" Text="Cargando…" FontSize="13" TextColor="Gray"
-                   HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-            <!-- El pad (botones) se construye en code-behind según las caps del cover -->
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <!-- El pad (cabecera + controles) se construye en code-behind según kind/caps -->
             <VerticalStackLayout x:Name="Pad" Spacing="14" />
+            <Label x:Name="Status" Text="" FontSize="12" TextColor="{StaticResource AppMuted}"
+                   HorizontalTextAlignment="Center" HorizontalOptions="Center" Margin="0,4,0,0" />
         </VerticalStackLayout>
     </ScrollView>
 
