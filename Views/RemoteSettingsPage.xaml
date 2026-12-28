@@ -10,6 +10,9 @@
         <VerticalStackLayout Padding="16" Spacing="12">
             <Label x:Name="Head" FontSize="16" TextColor="{StaticResource AppText}" />
 
+            <Label Text="Icono de la tarjeta" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Picker x:Name="PIcon" SelectedIndexChanged="OnIconChanged" />
+
             <Label Text="Contador (rolling)" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Entry x:Name="ERolling" Keyboard="Numeric" Placeholder="contador" />
 
