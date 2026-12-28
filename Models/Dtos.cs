@@ -291,6 +291,9 @@ public static class ProtoPalette
         return (bg.Red * 0.299 + bg.Green * 0.587 + bg.Blue * 0.114) < 0.5;
     }
 
+    /// <summary>Expuesto para que otros (p.ej. iconos de tarjeta) elijan variante clara/oscura.</summary>
+    public static bool IsDark() => Dark();
+
     /// <summary>Color del TEXTO del badge a partir de un tono base.</summary>
     public static Color SoftText(Color baseC) =>
         Dark() ? Mix(baseC, Colors.White, 0.55) : Mix(baseC, Colors.Black, 0.22);
@@ -453,6 +456,7 @@ public class RemoteListItemVm
     public string BadgeText { get; }
     public Color BadgeColor { get; }   // color del TEXTO del badge (estilo soft)
     public Color BadgeBg { get; }      // fondo tenue del badge
+    public string IconSource { get; }  // icono de la tarjeta (variante segun tema)
     public bool ShowMenu { get; }
 
     public RemoteListItemVm(RemoteDto d)
@@ -465,6 +469,8 @@ public class RemoteListItemVm
         BadgeText = ProtoNames.Label(d.Proto, d.Variant);
         BadgeColor = ProtoPalette.TextOf(d.Proto);
         BadgeBg = ProtoPalette.BgOf(d.Proto);
+        // Icono por tipo de control: kind 1 (un boton / pulsar) -> garaje; resto (subir/stop/bajar) -> persiana.
+        IconSource = CardIcon(d.Kind == 1 ? "ic_garaje" : "ic_persiana");
         ShowMenu = true;
     }
 
@@ -479,8 +485,13 @@ public class RemoteListItemVm
         var gBase = Color.FromArgb("#64748B");    // gris-azulado neutro para el grupo
         BadgeColor = ProtoPalette.SoftText(gBase);
         BadgeBg = ProtoPalette.SoftBg(gBase);
+        IconSource = CardIcon("ic_grupo");
         ShowMenu = false;  // sin menu aqui; la gestion del grupo vive en la pestaña de Grupos
     }
+
+    // Elige la variante clara/oscura del icono de la tarjeta segun el tema activo
+    // (los VM se reconstruyen al cambiar de tema, asi que se evalua en el momento correcto).
+    static string CardIcon(string baseName) => ProtoPalette.IsDark() ? baseName + "_dark.png" : baseName + ".png";
 }
 
 /// <summary>Vista de un mando detectado pasivamente (candidato a clonar).</summary>
