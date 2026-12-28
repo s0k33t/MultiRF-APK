@@ -417,7 +417,7 @@
         </Grid>
     </ControlTemplate>
 
-    <Style TargetType="ContentPage">
+    <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="0" />
         <Setter Property="BackgroundColor" Value="{DynamicResource AppPageBg}" />
         <Setter Property="ControlTemplate" Value="{StaticResource RfKnifeTracePageTemplate}" />
