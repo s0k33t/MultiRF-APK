@@ -1,3 +1,5 @@
+using Microsoft.Maui.Storage;
+
 namespace MultiRfApp.Views;
 
 /// <summary>Ajustes › Tema: Claro / Oscuro / Automático. Persiste en App ("ui_theme") y aplica
@@ -21,6 +23,8 @@ public partial class SettingsThemePage : ContentPage
             case "oscuro": RbDark.IsChecked = true; break;
             default:       RbAuto.IsChecked = true; break;
         }
+        if (Preferences.Get("remotes_view", "lista") == "mosaico") RbGrid.IsChecked = true;
+        else RbList.IsChecked = true;
         _loading = false;
     }
 
@@ -29,5 +33,12 @@ public partial class SettingsThemePage : ContentPage
         if (_loading || !e.Value) return;   // solo reaccionar al que se MARCA (no al que se desmarca)
         var theme = sender == RbLight ? "claro" : sender == RbDark ? "oscuro" : "auto";
         if (Application.Current is App app) app.ApplyTheme(theme);
+    }
+
+    // Vista de Mandos (Lista/Mosaico): solo persiste; RemotesPage lo re-aplica al aparecer.
+    void OnPickView(object? sender, CheckedChangedEventArgs e)
+    {
+        if (_loading || !e.Value) return;
+        Preferences.Set("remotes_view", sender == RbGrid ? "mosaico" : "lista");
     }
 }
