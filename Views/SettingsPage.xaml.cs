@@ -11,6 +11,7 @@ public partial class SettingsPage : ContentPage
     static readonly SettingEntry[] Entries =
     {
         new("Hub", "URL del hub, reiniciar y actualizar (OTA).", "sethub"),
+        new("Tema", "Claro, oscuro o automático.", "settema"),
         new("MQTT", "Conexión al broker para Home Assistant.", "setmqtt"),
         new("Diagnóstico", "Señal RX (RSSI) y calibración de frecuencia.", "setdiag"),
         new("Hora y ubicación", "Zona horaria y lat/lon (orto/ocaso).", "settime"),
