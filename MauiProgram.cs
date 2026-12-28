@@ -43,6 +43,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<SettingsBlePage>();
 		builder.Services.AddTransient<SettingsRemotePage>();
 		builder.Services.AddTransient<SettingsThemePage>();
+		builder.Services.AddTransient<DeviceIconPage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
