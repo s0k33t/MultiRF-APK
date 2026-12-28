@@ -8,6 +8,7 @@
     <Color x:Key="AppPageBg">#22232E</Color>
     <Color x:Key="AppChrome">#272936</Color>
     <Color x:Key="AppCardBg">#30323F</Color>
+    <Color x:Key="AppTabActive">#FF7779</Color>
     <Color x:Key="AppCardBorder">#424451</Color>
     <Color x:Key="AppRowBg">#292B37</Color>
     <Color x:Key="AppText">#FFF3F0</Color>
