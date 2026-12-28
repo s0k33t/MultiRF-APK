@@ -15,7 +15,14 @@
                    TextChanged="OnSearch" Margin="10,0,10,4" />
 
         <RefreshView x:Name="Refresh" Grid.Row="2" Refreshing="OnRefresh">
-            <CollectionView x:Name="List" Margin="12,2,12,12" SelectionMode="Single" SelectionChanged="OnPick">
+            <CollectionView x:Name="List" Margin="12,2,12,12" SelectionMode="Single" SelectionChanged="OnPick"
+                            IsGrouped="True">
+                <CollectionView.GroupHeaderTemplate>
+                    <DataTemplate>
+                        <Label Text="{Binding Name}" FontSize="13" FontAttributes="Bold"
+                               TextColor="{StaticResource AppText}" Margin="2,14,2,4" />
+                    </DataTemplate>
+                </CollectionView.GroupHeaderTemplate>
                 <CollectionView.EmptyView>
                     <VerticalStackLayout Padding="24" VerticalOptions="Center">
                         <Label Text="Nada en el broker" FontSize="18" HorizontalOptions="Center" />
