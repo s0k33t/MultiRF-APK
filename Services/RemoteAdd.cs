@@ -11,6 +11,22 @@ public static class RemoteAdd
     {
         if (!vm.Ready) return false;
 
+        // KeeLoq con MK compartida (p.ej. Allmatic/Apil/Beninca): el RX no puede saber cual es,
+        // asi que al guardar dejamos que el usuario elija la marca real (solo cambia el badge).
+        int chosenVariant = vm.Variant;
+        if (vm.Proto == ProtoNames.KEELOQ)
+        {
+            var brands = BrandCatalog.KeeloqGroupBrands(vm.Variant);
+            if (brands.Count > 1)
+            {
+                var pick = await page.DisplayActionSheet("¿Qué marca es?", "Cancelar", null,
+                    brands.Select(b => b.Name).ToArray());
+                if (string.IsNullOrEmpty(pick) || pick == "Cancelar") return false;
+                var hit = brands.FirstOrDefault(b => b.Name == pick);
+                if (hit.Name != null) chosenVariant = hit.Variant;
+            }
+        }
+
         var name = await page.DisplayPromptAsync("Guardar mando", "Nombre:", maxLength: 23);
         if (string.IsNullOrWhiteSpace(name)) return false;
 
@@ -28,7 +44,7 @@ public static class RemoteAdd
         long? rolling = (vm.Proto == ProtoNames.DITEC || vm.Proto == ProtoNames.CAME || vm.Proto == ProtoNames.AOK)
             ? (long?)null : vm.Rolling;
         int? btn = vm.Proto == ProtoNames.V2 ? vm.Button : (int?)null;
-        int? variant = vm.Variant;                                   // 0 por defecto, inocuo
+        int? variant = chosenVariant;                                // marca elegida (o la detectada)
         string? seed = (vm.Proto == ProtoNames.BFT && vm.SeedHex != "0") ? vm.SeedHex : null;
 
         try
