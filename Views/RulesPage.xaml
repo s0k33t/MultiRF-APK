@@ -3,14 +3,12 @@
     x:Class="MultiRfApp.Views.RulesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    BackgroundColor="Transparent"
+    BackgroundColor="{StaticResource AppPageBg}"
     Title="Automatizaciones">
 
-    <ContentPage.Background>
-        <ImageBrush Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}" Stretch="AspectFill" />
-    </ContentPage.Background>
-
     <Grid>
+        <Image Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}"
+               Aspect="AspectFill" InputTransparent="True" />
         <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
             <CollectionView x:Name="List" Margin="12">
                 <CollectionView.EmptyView>
