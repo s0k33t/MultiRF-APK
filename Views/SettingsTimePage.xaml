@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.SettingsTimePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
+    Title="Hora y ubicación">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Label Text="Hora y ubicación" FontSize="18" FontAttributes="Bold" />
+            <Label x:Name="TimeNow" Text="—" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Label Text="Zona horaria (TZ POSIX)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+            <Entry x:Name="TzEntry" Placeholder="CET-1CEST,M3.5.0,M10.5.0/3" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Column="0">
+                    <Label Text="Latitud" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="LatEntry" Placeholder="41.98" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Longitud" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                    <Entry x:Name="LonEntry" Placeholder="2.82" />
+                </VerticalStackLayout>
+            </Grid>
+            <Button Text="Guardar hora/ubicación" Clicked="OnSaveTime" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
+            <Label Text="Hora por NTP (internet); el horario de verano se aplica solo. La ubicación es para el orto/ocaso de las automatizaciones."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
