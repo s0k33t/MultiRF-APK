@@ -14,6 +14,7 @@ public class MqttCatalogEntry
     public int    Dclass { get; set; }              // dclass del hub: 1 puerta, 2 movimiento, 3 temp, 4 numero
     public string Unit { get; set; } = "";           // informativo (el hub aun no guarda unidad)
     public string Component { get; set; } = "";      // sensor | binary_sensor
+    public string DeviceName { get; set; } = "";     // aparato al que pertenece (objeto device del config) -> agrupacion
     public bool   Added { get; set; }                // ya dado de alta en el hub (se marca en la lista)
 
     // Para pintar en la lista.
@@ -147,12 +148,34 @@ public class HaMqttBrowser
         var devcla = Get("dev_cla", "device_class").ToLowerInvariant();
         var unit   = Get("unit_of_meas", "unit_of_measurement");
         var key    = KeyFromTemplate(Get("val_tpl", "value_template"));
+        var devName = DeviceNameOf(root);
 
         return new MqttCatalogEntry
         {
             Name = name, StateTopic = stat, Key = key, Unit = unit,
-            Component = component, Dclass = MapDclass(component, devcla),
+            Component = component, Dclass = MapDclass(component, devcla), DeviceName = devName,
         };
+    }
+
+    // Nombre del aparato al que pertenece la entidad (objeto device del config: dev/device ->
+    // name, o el 1er identificador si no hay name). "" si el config no trae device.
+    static string DeviceNameOf(JsonElement root)
+    {
+        if (!root.TryGetProperty("dev", out var dev) && !root.TryGetProperty("device", out dev))
+            return "";
+        if (dev.ValueKind != JsonValueKind.Object) return "";
+        if (dev.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String)
+        {
+            var s = n.GetString() ?? "";
+            if (s.Length > 0) return s;
+        }
+        if (dev.TryGetProperty("ids", out var id) || dev.TryGetProperty("identifiers", out id))
+        {
+            if (id.ValueKind == JsonValueKind.String) return id.GetString() ?? "";
+            if (id.ValueKind == JsonValueKind.Array && id.GetArrayLength() > 0 && id[0].ValueKind == JsonValueKind.String)
+                return id[0].GetString() ?? "";
+        }
+        return "";
     }
 
     // Saca la clave JSON del value_template. OJO con Zigbee2MQTT, que envuelve el acceso en un
