@@ -150,7 +150,7 @@ public partial class DevicesPage : ContentPage
             // Firma de ESTRUCTURA (sin valores): solo cambia si aparece/desaparece/renombra algo o
             // cambia el estado "listo" de un mando detectado. Los valores que varian cada tick se
             // actualizan EN SITIO (no se reconstruye la lista -> el scroll no salta).
-            var sig = string.Join("|", savedVms.Select(v => $"{v.Key}:{v.Name}"))
+            var sig = string.Join("|", savedVms.Select(v => $"{v.Key}:{v.Name}:{v.IconSource}"))
                     + "#" + string.Join("|", detectedSensors.Select(v => v.Key))
                     + "#" + string.Join("|", detectedRemotes.Select(v => $"{v.Key}:{v.Remote!.Ready}"));
 
@@ -248,8 +248,12 @@ public partial class DevicesPage : ContentPage
     async void OnManage(object? sender, EventArgs e)
     {
         if (Vm(sender) is not { } vm) return;
-        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Renombrar", "Borrar");
-        if (a == "Renombrar")
+        var a = await DisplayActionSheet(vm.Name, "Cancelar", null, "Cambiar icono", "Renombrar", "Borrar");
+        if (a == "Cambiar icono")
+        {
+            await Shell.Current.GoToAsync($"deviceicon?key={Uri.EscapeDataString(vm.Key)}&name={Uri.EscapeDataString(vm.Name)}&autoicon={DeviceIcons.AutoBase(vm)}");
+        }
+        else if (a == "Renombrar")
         {
             var nn = await DisplayPromptAsync("Renombrar sensor", "Nuevo nombre:", initialValue: vm.Name, maxLength: 23);
             if (!string.IsNullOrWhiteSpace(nn)) { await _hub.RenameDeviceAsync(vm.SavedId, nn.Trim()); await Load(force: true); }
