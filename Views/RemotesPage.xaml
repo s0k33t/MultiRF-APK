@@ -47,7 +47,7 @@
 
         <!-- Baldosa de GRUPO (siempre mosaico, en la cabecera). Tap -> control de grupo -->
         <DataTemplate x:Key="TplGroupTile">
-            <Border FlexLayout.Basis="47%" Margin="0,0,0,8" Padding="12" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+            <Border FlexLayout.Basis="49%" Margin="0,0,0,8" Padding="12" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
                     BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 14">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnGroupTap" />
