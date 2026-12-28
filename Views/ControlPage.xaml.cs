@@ -1,4 +1,5 @@
 using System.Linq;
+using Microsoft.Maui.Controls.Shapes;
 using MultiRfApp.Models;
 using MultiRfApp.Services;
 
@@ -30,6 +31,7 @@ public partial class ControlPage : ContentPage
     Slider? _posSlider, _tiltSlider;
     int _secs;   // item 1: tiempo de pulsación (0-10 s) que el hub aplica a abrir/cerrar/parar (installer; oculto para cliente)
     string _serialHex = "";   // io: serial hex del mando (los /api/io/* van por serial, no por id)
+    bool _advShown;   // "Opciones avanzadas": etiqueta una sola vez
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -48,7 +50,7 @@ public partial class ControlPage : ContentPage
         base.OnAppearing();
         _hub.OnRemoteCover -= OnPushCover;   // F3: posicion de cover al vuelo (idempotente)
         _hub.OnRemoteCover += OnPushCover;
-        if (_isGroup) { Status.Text = "Grupo"; BuildPad(); return; }  // grupo: sin cover; up/stop/down por /api/groups/tx
+        if (_isGroup) { Status.Text = ""; BuildPad(); return; }  // grupo: sin cover; up/stop/down por /api/groups/tx
         await ResolveCover();  // primero el cover -> uid + caps
         BuildPad();            // el pad usa kind/proto (layout) y caps (comando)
     }
@@ -69,13 +71,11 @@ public partial class ControlPage : ContentPage
             _pos = pos; _tilt = tilt;
             if (_posSlider  != null && pos  >= 0) _posSlider.Value  = 100 - pos;    // slider en % abierta
             if (_tiltSlider != null && tilt >= 0) _tiltSlider.Value = 100 - tilt;
-            Status.Text = $"Posición: {pos}% cerrada" + (tilt >= 0 ? $" · orientación {tilt}%" : "") + " (push)";
         });
     }
 
     async Task ResolveCover()
     {
-        var head = $"kind {_kind} · {ProtoNames.Of(_proto)}";
         try
         {
             var covers = await _hub.GetCoversAsync();
@@ -83,7 +83,7 @@ public partial class ControlPage : ContentPage
             if (c is null)
             {
                 _isCover = false;
-                Status.Text = $"{head} — este mando no es cover (envío por /tx local, pendiente).";
+                Status.Text = "Este mando aún no está disponible para control.";
             }
             else
             {
@@ -97,29 +97,21 @@ public partial class ControlPage : ContentPage
                     var rs = await _hub.GetRemotesAsync();
                     _serialHex = rs.FirstOrDefault(x => x.Id == _remoteId)?.Serial ?? "";
                 }
-                Status.Text = $"{head} · caps: {_caps}";
+                Status.Text = "";   // sin volcado técnico en uso cotidiano
             }
         }
         catch (Exception ex)
         {
-            Status.Text = $"{head} · sin conexión: {ex.Message}";
+            Status.Text = $"Sin conexión con el hub: {ex.Message}";
         }
     }
 
     void BuildPad()
     {
         Pad.Children.Clear();
+        _advShown = false;
 
-        if (_canReadPos)
-        {
-            var rp = new Button {
-                Text = "Leer posición (radio)", HeightRequest = 56, FontSize = 16,
-                TextColor = Colors.White, BackgroundColor = Color.FromArgb("#00796B"),
-                Margin = new Thickness(0, 0, 0, 6)
-            };
-            rp.Clicked += async (_, _) => await ReadPos();
-            Pad.Children.Add(rp);
-        }
+        Pad.Children.Add(BuildHeaderCard());
 
         // El comando de "abrir/accionar" depende de la capacidad del cover:
         // con 'abrir' -> "abrir"; si no (p.ej. 'pulso') -> "pulsar".
@@ -127,18 +119,22 @@ public partial class ControlPage : ContentPage
 
         if (_kind == 2 || _kind == 3 || _kind == 4)
         {
-            BuildSliders();
+            BuildSliders();   // tarjeta unificada + Parar + (si hay lectura) Leer posición
         }
         else if (_kind == 1)
         {
-            Pad.Children.Add(MakeButton("Pulsar", "#1565C0", openCmd));
+            var box = new VerticalStackLayout { Spacing = 10 };
+            box.Children.Add(MakeButton("Pulsar", BtnRole.Primary, openCmd));
+            Pad.Children.Add(Card(box));
             if (openCmd == "abrir") AddPulseSlider();   // 'pulsar' es momentáneo: el hub ignora secs ahí
         }
         else
         {
-            Pad.Children.Add(MakeButton("▲ Subir", "#2E7D32", "abrir"));
-            Pad.Children.Add(MakeButton("■ Stop", "#616161", "parar"));
-            Pad.Children.Add(MakeButton("▼ Bajar", "#1565C0", "cerrar"));
+            var box = new VerticalStackLayout { Spacing = 10 };
+            box.Children.Add(MakeButton("Subir", BtnRole.Soft, "abrir", "ic_chevron_up"));
+            box.Children.Add(MakeButton("■  Parar", BtnRole.Stop, "parar"));
+            box.Children.Add(MakeButton("Bajar", BtnRole.Soft, "cerrar", "ic_chevron_down"));
+            Pad.Children.Add(Card(box));
             AddPulseSlider();
         }
 
@@ -146,32 +142,116 @@ public partial class ControlPage : ContentPage
         if (_proto == 9 && !string.IsNullOrEmpty(_serialHex)) BuildIoSync();
     }
 
-    // kinds 2/3/4: slider de posición (y orientación en 3/4). El slider va en % ABIERTA y el
-    // contrato en % CERRADA -> se manda 100 - valor. La orden sale al SOLTAR (DragCompleted),
-    // no en vivo. kind 3 (orientable): mover altura resetea la orientación y orientar baja la
-    // posición a ~5%. kind 4 (apilable): posición y orientación son independientes.
+    // ───── Cabecera descriptiva del tipo de mando (icono + título + marca). ─────
+    Border BuildHeaderCard()
+    {
+        var (title, subtitle) = HeaderText();
+        var iconBase = _isGroup ? "ic_grupo" : RemoteIcons.BaseFor(_remoteId, _kind);
+        var iconPng = ProtoPalette.IsDark() ? iconBase + "_dark.png" : iconBase + ".png";
+
+        var square = new Border
+        {
+            WidthRequest = 44, HeightRequest = 44, StrokeThickness = 0,
+            BackgroundColor = Mix(Res("AppAccent", "#B94054"), Res("AppCardBg", "#FFFCFA"), 0.84),
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(12) },
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Image { Source = iconPng, WidthRequest = 24, HeightRequest = 24, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+        };
+
+        var texts = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center };
+        texts.Children.Add(new Label { Text = title, FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Res("AppText", "#1F2430") });
+        texts.Children.Add(new Label { Text = subtitle, FontSize = 12, TextColor = Res("AppMuted", "#686470") });
+
+        var grid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 12
+        };
+        grid.Add(square, 0, 0);
+        grid.Add(texts, 1, 0);
+        if (!_isGroup)
+        {
+            var badge = BrandBadge();
+            if (badge != null) grid.Add(badge, 2, 0);
+        }
+        return Card(grid);
+    }
+
+    (string title, string subtitle) HeaderText()
+    {
+        if (_isGroup) return ("Control de grupo", "Varios mandos a la vez");
+        if (_kind == 1) return ("Control por pulso", "Mando de garaje");
+        if (_kind == 2 || _kind == 3 || _kind == 4) return ("Control por posición", "Apertura y orientación");
+        return ("Control manual", "Subir, parar y bajar");
+    }
+
+    Border? BrandBadge()
+    {
+        var name = ProtoNames.Of(_proto);
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        return new Border
+        {
+            Padding = new Thickness(9, 3), StrokeThickness = 0,
+            BackgroundColor = ProtoPalette.BgOf(_proto),
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(9) },
+            VerticalOptions = LayoutOptions.Start,
+            Content = new Label { Text = name, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = ProtoPalette.TextOf(_proto) }
+        };
+    }
+
+    // kinds 2/3/4: Posición y Orientación en UNA tarjeta. El slider va en % ABIERTA y el
+    // contrato en % CERRADA -> se manda 100 - valor. La orden sale al SOLTAR (DragCompleted).
+    // kind 3 (orientable): mover altura resetea la orientación y orientar baja la posición a ~5%.
+    // kind 4 (apilable): posición y orientación son independientes.
     void BuildSliders()
     {
         bool stack = _kind == 4;
+        var accent = Res("AppAccent", "#B94054");
+        var track = Res("AppRowBg", "#F2EDEB");
+        var card = new VerticalStackLayout { Spacing = 6 };
 
-        var posLabel = new Label { Text = "100% abierta", FontSize = 13, TextColor = Colors.Gray, HorizontalOptions = LayoutOptions.Center };
-        var posSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_pos >= 0 ? 100 - _pos : 100) };
+        // Posición
+        var posHead = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        posHead.Add(new Label { Text = "Posición", FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Res("AppText", "#1F2430"), VerticalOptions = LayoutOptions.Center }, 0, 0);
+        var posPct = new Label { Text = $"{(_pos >= 0 ? 100 - _pos : 100)} %", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = accent, HorizontalOptions = LayoutOptions.End };
+        posHead.Add(posPct, 1, 0);
+
+        var posSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_pos >= 0 ? 100 - _pos : 100), MinimumTrackColor = accent, ThumbColor = accent, MaximumTrackColor = track };
         _posSlider = posSlider;
-        posSlider.ValueChanged += (_, e) => posLabel.Text = $"{(int)e.NewValue}% abierta";
+        posSlider.ValueChanged += (_, e) => posPct.Text = $"{(int)e.NewValue} %";
+
+        var posEnds = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        posEnds.Add(new Label { Text = "Cerrada", FontSize = 11, TextColor = Res("AppMuted", "#686470") }, 0, 0);
+        posEnds.Add(new Label { Text = "Abierta", FontSize = 11, TextColor = Res("AppMuted", "#686470"), HorizontalOptions = LayoutOptions.End }, 1, 0);
+
+        card.Children.Add(posHead);
+        card.Children.Add(posSlider);
+        card.Children.Add(posEnds);
 
         Slider? tiltSlider = null;
-        Label? tiltLabel = null;
         if (_kind == 3 || _kind == 4)
         {
-            tiltLabel = new Label { Text = "0% orientación", FontSize = 13, TextColor = Colors.Gray, HorizontalOptions = LayoutOptions.Center };
-            tiltSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_tilt >= 0 ? 100 - _tilt : 0) };
+            var tHead = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(0, 14, 0, 0) };
+            tHead.Add(new Label { Text = "Orientación", FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Res("AppText", "#1F2430"), VerticalOptions = LayoutOptions.Center }, 0, 0);
+            var tPct = new Label { Text = $"{(_tilt >= 0 ? 100 - _tilt : 0)} %", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = accent, HorizontalOptions = LayoutOptions.End };
+            tHead.Add(tPct, 1, 0);
+
+            tiltSlider = new Slider { Minimum = 0, Maximum = 100, Value = (_tilt >= 0 ? 100 - _tilt : 0), MinimumTrackColor = accent, ThumbColor = accent, MaximumTrackColor = track };
             _tiltSlider = tiltSlider;
-            tiltSlider.ValueChanged += (_, e) => tiltLabel!.Text = $"{(int)e.NewValue}% orientación";
+            tiltSlider.ValueChanged += (_, e) => tPct.Text = $"{(int)e.NewValue} %";
             tiltSlider.DragCompleted += async (_, _) =>
             {
                 await Send("orientar", 100 - (int)tiltSlider.Value);
                 if (!stack) posSlider.Value = 5;   // orientar baja la persiana a ~5% (solo orientable)
             };
+
+            var tEnds = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+            tEnds.Add(new Label { Text = "0 %", FontSize = 11, TextColor = Res("AppMuted", "#686470") }, 0, 0);
+            tEnds.Add(new Label { Text = "100 %", FontSize = 11, TextColor = Res("AppMuted", "#686470"), HorizontalOptions = LayoutOptions.End }, 1, 0);
+
+            card.Children.Add(tHead);
+            card.Children.Add(tiltSlider);
+            card.Children.Add(tEnds);
         }
 
         posSlider.DragCompleted += async (_, _) =>
@@ -180,31 +260,25 @@ public partial class ControlPage : ContentPage
             if (!stack && tiltSlider != null) tiltSlider.Value = 0;   // mover altura deshace la orientación
         };
 
-        Pad.Children.Add(new Label { Text = "Posición (% abierta)", FontSize = 12, TextColor = Colors.Gray });
-        Pad.Children.Add(posSlider);
-        Pad.Children.Add(posLabel);
-        if (tiltSlider != null)
-        {
-            Pad.Children.Add(new Label { Text = "Orientación (% abierta)", FontSize = 12, TextColor = Colors.Gray, Margin = new Thickness(0, 10, 0, 0) });
-            Pad.Children.Add(tiltSlider);
-            Pad.Children.Add(tiltLabel);
-        }
-        var stop = new Button
-        {
-            Text = "■ Stop",
-            HeightRequest = 64,
-            FontSize = 18,
-            TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb("#616161"),
-            Margin = new Thickness(0, 12, 0, 0)
-        };
-        stop.Clicked += async (_, _) => await Send("parar");
+        Pad.Children.Add(Card(card));
+
+        // Parar (oscuro)
+        var (sbg, sfg) = RoleColors(BtnRole.Stop);
+        var stop = new Button { Text = "■  Parar", HeightRequest = 60, FontSize = 18, FontAttributes = FontAttributes.Bold, CornerRadius = 14, BackgroundColor = sbg, TextColor = sfg, Margin = new Thickness(0, 12, 0, 0) };
+        stop.Clicked += async (_, _) => { FlashButton(stop, sbg, sfg); await Send("parar"); };
         Pad.Children.Add(stop);
+
+        // Leer posición (radio), debajo de Parar y solo si el cover lo soporta
+        if (_canReadPos)
+        {
+            var rp = GhostButton("Leer posición (radio)");
+            rp.Clicked += async (_, _) => await ReadPos();
+            Pad.Children.Add(rp);
+        }
     }
 
     async Task ReadPos()
     {
-        Status.Text = "Leyendo posición…";
         try
         {
             var r = await _hub.RefreshCoverAsync(_coverUid);
@@ -213,31 +287,34 @@ public partial class ControlPage : ContentPage
             _pos = r.Pos; _tilt = r.Tilt;
             if (_posSlider != null && r.Pos >= 0) _posSlider.Value = 100 - r.Pos;
             if (_tiltSlider != null && r.Tilt >= 0) _tiltSlider.Value = 100 - r.Tilt;
-            Status.Text = $"Posición: {r.Pos}% cerrada"
-                + (r.Tilt >= 0 ? $" · orientación {r.Tilt}%" : "")
-                + (r.PosDudosa ? " (dudosa)" : "")
-                + (r.LeidoHaceS >= 0 ? $" · hace {r.LeidoHaceS}s" : "");
+            Status.Text = "";   // el valor queda reflejado en los sliders
         }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
 
-    // item 1: slider de tiempo de pulsación. El hub aplica el tiempo a abrir/cerrar/parar
-    // (valor = segundos, 0-10). Solo donde hay botones que mantener; se ocultará para cliente.
+    // item 1: tiempo de pulsación. El hub aplica el tiempo a abrir/cerrar/parar (0-10 s).
+    // Solo donde hay botones que mantener; se ocultará para cliente.
     void AddPulseSlider()
     {
-        var lbl = new Label { Text = "Tiempo de pulsación: 0 s", FontSize = 13, TextColor = Colors.Gray, Margin = new Thickness(0, 14, 0, 0) };
-        var sl = new Slider { Minimum = 0, Maximum = 10, Value = 0 };
-        sl.ValueChanged += (_, e) => { _secs = (int)e.NewValue; lbl.Text = $"Tiempo de pulsación: {_secs} s"; };
-        Pad.Children.Add(lbl);
-        Pad.Children.Add(sl);
-        Pad.Children.Add(new Label { Text = "0 = pulsación corta. Más = mantiene la orden ese tiempo.", FontSize = 11, TextColor = Colors.Gray });
+        var accent = Res("AppAccent", "#B94054");
+        var card = new VerticalStackLayout { Spacing = 6 };
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        head.Add(new Label { Text = "Tiempo de pulsación", FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Res("AppText", "#1F2430"), VerticalOptions = LayoutOptions.Center }, 0, 0);
+        var val = new Label { Text = "0 s", FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = accent, HorizontalOptions = LayoutOptions.End };
+        head.Add(val, 1, 0);
+        var sl = new Slider { Minimum = 0, Maximum = 10, Value = 0, MinimumTrackColor = accent, ThumbColor = accent, MaximumTrackColor = Res("AppRowBg", "#F2EDEB") };
+        sl.ValueChanged += (_, e) => { _secs = (int)e.NewValue; val.Text = $"{_secs} s"; };
+        card.Children.Add(head);
+        card.Children.Add(sl);
+        card.Children.Add(new Label { Text = "0 s = pulsación corta · más tiempo = orden mantenida", FontSize = 11, TextColor = Res("AppMuted", "#686470") });
+        Pad.Children.Add(Card(card));
     }
 
     // ───── Programación por protocolo (instalador; como la web, por mando guardado). ─────
     // Va por /api/remotes/tx (no por el contrato). Se ocultará en la versión de cliente.
     void BuildProg()
     {
-        var box = new VerticalStackLayout { IsVisible = false, Spacing = 2, Margin = new Thickness(0, 14, 0, 0) };
+        var box = new VerticalStackLayout { IsVisible = false, Spacing = 2, Margin = new Thickness(0, 10, 0, 0) };
         string hint = "";
         switch (_proto)
         {
@@ -306,18 +383,10 @@ public partial class ControlPage : ContentPage
                 return;  // proto sin panel de programación (Ditec/V2/Gol4/HCS101/MIK/DC/DD)
         }
         if (hint.Length > 0)
-            box.Children.Add(new Label { Text = hint, FontSize = 11, TextColor = Colors.Gray, Margin = new Thickness(0, 4, 0, 0) });
+            box.Children.Add(new Label { Text = hint, FontSize = 11, TextColor = Res("AppMuted", "#686470"), Margin = new Thickness(0, 4, 0, 0) });
 
-        var toggle = new Button
-        {
-            Text = "Programación ▾", HeightRequest = 48, FontSize = 15, TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb("#37474F"), Margin = new Thickness(0, 16, 0, 0)
-        };
-        toggle.Clicked += (_, _) =>
-        {
-            box.IsVisible = !box.IsVisible;
-            toggle.Text = box.IsVisible ? "Programación ▴" : "Programación ▾";
-        };
+        EnsureAdvancedHeader();
+        var toggle = AdvancedToggle("Programación", box);
         Pad.Children.Add(toggle);
         Pad.Children.Add(box);
     }
@@ -428,8 +497,8 @@ public partial class ControlPage : ContentPage
     // ───── io: Sincronización de posición (asociar el actuador al mando). Va por SERIAL. ─────
     void BuildIoSync()
     {
-        var box = new VerticalStackLayout { IsVisible = false, Spacing = 8, Margin = new Thickness(0, 14, 0, 0) };
-        var status = new Label { Text = "…", FontSize = 12, TextColor = Colors.Gray };
+        var box = new VerticalStackLayout { IsVisible = false, Spacing = 8, Margin = new Thickness(0, 10, 0, 0) };
+        var status = new Label { Text = "…", FontSize = 12, TextColor = Res("AppMuted", "#686470") };
 
         bool loading = true;   // evita disparar el POST mientras cargamos el valor inicial
         var leerSwitch = new Switch();
@@ -492,15 +561,8 @@ public partial class ControlPage : ContentPage
         box.Children.Add(sync);
         box.Children.Add(status);
 
-        var toggle = new Button {
-            Text = "Sincronización de posición ▾", HeightRequest = 48, FontSize = 15, TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb("#37474F"), Margin = new Thickness(0, 12, 0, 0)
-        };
-        toggle.Clicked += (_, _) =>
-        {
-            box.IsVisible = !box.IsVisible;
-            toggle.Text = box.IsVisible ? "Sincronización de posición ▴" : "Sincronización de posición ▾";
-        };
+        EnsureAdvancedHeader();
+        var toggle = AdvancedToggle("Sincronización de posición", box);
         Pad.Children.Add(toggle);
         Pad.Children.Add(box);
 
@@ -526,19 +588,97 @@ public partial class ControlPage : ContentPage
         finally { setLoading(false); }
     }
 
-    Button MakeButton(string text, string colorHex, string cmd)
+    // ───── Helpers visuales RFNexus ─────
+    enum BtnRole { Primary, Soft, Stop }
+
+    Button MakeButton(string text, BtnRole role, string cmd, string? chevron = null)
     {
+        var (bg, fg) = RoleColors(role);
         var b = new Button
         {
             Text = text,
-            HeightRequest = 72,
-            FontSize = 20,
-            TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb(colorHex)
+            HeightRequest = role == BtnRole.Primary ? 84 : role == BtnRole.Soft ? 60 : 64,
+            FontSize = role == BtnRole.Primary ? 20 : 18,
+            FontAttributes = FontAttributes.Bold,
+            CornerRadius = 14,
+            BackgroundColor = bg,
+            TextColor = fg
         };
-        b.Clicked += async (_, _) => await Send(cmd);
+        if (chevron != null)
+            b.SetAppTheme(Button.ImageSourceProperty, (ImageSource)(chevron + ".png"), (ImageSource)(chevron + "_dark.png"));
+        b.Clicked += async (_, _) => { FlashButton(b, bg, fg); await Send(cmd); };
         return b;
     }
+
+    (Color bg, Color fg) RoleColors(BtnRole r)
+    {
+        var accent = Res("AppAccent", "#B94054");
+        switch (r)
+        {
+            case BtnRole.Primary:
+                return (accent, Colors.White);
+            case BtnRole.Stop:
+                return (ProtoPalette.IsDark() ? Color.FromArgb("#3C4152") : Color.FromArgb("#2A2E3A"), Colors.White);
+            default: // Soft
+                return (Mix(accent, Res("AppCardBg", "#FFFCFA"), 0.86), Res("AppTabActive", "#B94054"));
+        }
+    }
+
+    Button GhostButton(string text) => new Button
+    {
+        Text = text, HeightRequest = 52, FontSize = 15, FontAttributes = FontAttributes.Bold,
+        CornerRadius = 14, BackgroundColor = Res("AppCardBg", "#FFFCFA"), TextColor = Res("AppTabActive", "#B94054"),
+        BorderColor = Res("AppCardBorder", "#ECE4E0"), BorderWidth = 1, Margin = new Thickness(0, 10, 0, 0)
+    };
+
+    Border Card(View content) => new Border
+    {
+        Padding = 14, StrokeThickness = 1, Stroke = Res("AppCardBorder", "#ECE4E0"),
+        BackgroundColor = Res("AppCardBg", "#FFFCFA"),
+        StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(16) },
+        Content = content
+    };
+
+    void EnsureAdvancedHeader()
+    {
+        if (_advShown) return;
+        _advShown = true;
+        Pad.Children.Add(new Label { Text = "Opciones avanzadas", FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Res("AppMuted", "#686470"), Margin = new Thickness(2, 16, 0, 0) });
+    }
+
+    Button AdvancedToggle(string label, VerticalStackLayout box)
+    {
+        var toggle = new Button
+        {
+            Text = label + "  ⌄", HeightRequest = 50, FontSize = 15, FontAttributes = FontAttributes.Bold,
+            CornerRadius = 12, BackgroundColor = Res("AppCardBg", "#FFFCFA"), TextColor = Res("AppText", "#1F2430"),
+            BorderColor = Res("AppCardBorder", "#ECE4E0"), BorderWidth = 1
+        };
+        toggle.Clicked += (_, _) =>
+        {
+            box.IsVisible = !box.IsVisible;
+            toggle.Text = box.IsVisible ? label + "  ⌃" : label + "  ⌄";
+        };
+        return toggle;
+    }
+
+    async void FlashButton(Button b, Color baseBg, Color baseFg)
+    {
+        var accent = Res("AppAccent", "#B94054");
+        b.BackgroundColor = accent;
+        b.TextColor = Colors.White;
+        await Task.Delay(150);
+        b.BackgroundColor = baseBg;
+        b.TextColor = baseFg;
+    }
+
+    static Color Res(string key, string fallback) =>
+        Application.Current?.Resources.TryGetValue(key, out var v) == true && v is Color c ? c : Color.FromArgb(fallback);
+
+    static Color Mix(Color a, Color b, double t) => new Color(
+        (float)(a.Red   + (b.Red   - a.Red)   * t),
+        (float)(a.Green + (b.Green - a.Green) * t),
+        (float)(a.Blue  + (b.Blue  - a.Blue)  * t));
 
     async Task Send(string cmd)
     {
