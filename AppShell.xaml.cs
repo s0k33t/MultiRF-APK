@@ -53,4 +53,18 @@ public partial class AppShell : Shell
         }
         finally { _navigating = false; }
     }
+
+    // Las paginas del menu hamburguesa (Anadir/Grupos/Variables/Ajustes) se apilan (push) sobre el
+    // tab activo. Si cambiabas de tab y volvias, esa pagina seguia "pegada" al tab. Al cambiar de
+    // tab devolvemos el tab que queda activo a su raiz, para que no arrastre lo abierto desde el menu.
+    protected override void OnNavigated(ShellNavigatedEventArgs args)
+    {
+        base.OnNavigated(args);
+        if (args.Source != ShellNavigationSource.ShellSectionChanged
+            && args.Source != ShellNavigationSource.ShellItemChanged)
+            return;
+        var nav = Navigation;
+        if (nav is null || nav.NavigationStack.Count <= 1) return;
+        Dispatcher.Dispatch(async () => { try { await nav.PopToRootAsync(false); } catch { /* best-effort */ } });
+    }
 }
