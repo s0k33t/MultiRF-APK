@@ -722,6 +722,34 @@ public class MemberPick : INotifyPropertyChanged
     void OnPC(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
 }
 
+/// <summary>Icono de una tarjeta de Dispositivos segun su tipo (Dclass del firmware + nombre)
+/// y la variante clara/oscura del tema activo.</summary>
+public static class DeviceIcons
+{
+    public static string PngFor(DeviceVm d)
+    {
+        var baseName = BaseFor(d);
+        return ProtoPalette.IsDark() ? baseName + "_dark.png" : baseName + ".png";
+    }
+
+    static string BaseFor(DeviceVm d)
+    {
+        if (d.IsRemote) return "ic_rf";                      // mando detectado por RX (no es sensor)
+        switch (d.Dclass)                                    // clase del firmware
+        {
+            case 1: return "ic_sensor_puerta";
+            case 2: return "ic_sensor_movimiento";
+            case 3: return "ic_sensor";                      // ic_sensor == termometro (temperatura)
+        }
+        // Dclass 0 (generico): afina por el nombre si se puede.
+        var n = (d.Name ?? "").ToLowerInvariant();
+        if (n.Contains("humedad") || n.Contains("humid"))    return "ic_sensor_humedad";
+        if (n.Contains("movim"))                             return "ic_sensor_movimiento";
+        if (n.Contains("puerta") || n.Contains("ventana"))   return "ic_sensor_puerta";
+        return "ic_sensor";
+    }
+}
+
 /// <summary>Vista de un sensor (guardado o detectado) para la lista.</summary>
 public class DeviceVm : INotifyPropertyChanged
 {
@@ -765,6 +793,9 @@ public class DeviceVm : INotifyPropertyChanged
     public bool ShowMenu => Saved;                                     // sensor guardado -> ⋯
     public bool ShowIgnorar => NotSaved;                               // detectado (sensor o mando) -> se puede ignorar (vecino)
     public string RemoteHint => Remote?.Hint ?? "";
+
+    /// <summary>Icono de la tarjeta por tipo (Dclass/nombre) y variante de tema.</summary>
+    public string IconSource => DeviceIcons.PngFor(this);
 
     DeviceVm(string key, string name, string source, string addr, string readings, bool saved,
              int savedId, int sourceCode, int dclass, bool isRemote = false, RfRemoteVm? remote = null)
