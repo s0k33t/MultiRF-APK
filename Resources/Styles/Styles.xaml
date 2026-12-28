@@ -405,6 +405,24 @@
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}" />
     </Style>
 
+    <!-- Fondo de trazas PCB para TODAS las ContentPage (no para Shell): la plantilla pinta la
+         imagen detras y el ContentPresenter encima. Asi las sub-paginas (y las construidas en
+         codigo como Control/Editar regla) heredan el fondo sin editar cada una.
+         OJO: no meter esto en el estilo Page ApplyToDerivedTypes -> clobbaria la plantilla del Shell. -->
+    <ControlTemplate x:Key="RfKnifeTracePageTemplate">
+        <Grid>
+            <Image Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}"
+                   Aspect="AspectFill" InputTransparent="True" />
+            <ContentPresenter />
+        </Grid>
+    </ControlTemplate>
+
+    <Style TargetType="ContentPage">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource AppPageBg}" />
+        <Setter Property="ControlTemplate" Value="{StaticResource RfKnifeTracePageTemplate}" />
+    </Style>
+
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
         <!-- RFKnife: chrome/tabs desde los tokens App* (DynamicResource -> cambian al conmutar tema) -->
         <Setter Property="Shell.BackgroundColor" Value="{DynamicResource AppChrome}" />
