@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="#F1EEEC"/>
+  <!-- Subtle perimeter planes. The central reading area stays uniform. -->
+  <path d="M0 0H746L0 746Z" fill="#EDE9E7"/>
+  <path d="M0 0H460L0 460Z" fill="#E8E2DF"/>
+  <path d="M1080 1920H270L1080 1110Z" fill="#EDE9E7"/>
+  <path d="M1080 1920H580L1080 1420Z" fill="#E8E2DF"/>
+  <!-- Fine copper traces concentrated near the perimeter -->
+  <g fill="none" stroke="#D8BCBF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 170H92L208 54H362"/>
+    <path d="M0 224H126L242 108H456"/>
+    <path d="M0 278H160L276 162H364"/>
+    <path d="M72 0V70L0 142"/>
+    <path d="M0 520H48L113 585V738"/>
+    <path d="M0 572H22L67 617V818"/>
+    <path d="M0 932H25L78 985V1060"/>
+    <path d="M1080 1398H1028L972 1342V1178"/>
+    <path d="M1080 1452H1000L926 1378V1290"/>
+    <path d="M1080 1642H920L814 1748H650"/>
+    <path d="M1080 1696H952L836 1812H614"/>
+    <path d="M1080 1750H986L870 1866H750"/>
+    <path d="M1008 1920V1850L1080 1778"/>
+  </g>
+  <!-- Isolated contact pads -->
+  <g fill="#E8E2DF" stroke="#D0ADB0" stroke-width="4">
+    <circle cx="362" cy="54" r="8"/><circle cx="456" cy="108" r="8"/><circle cx="364" cy="162" r="8"/>
+    <circle cx="113" cy="738" r="8"/><circle cx="67" cy="818" r="8"/><circle cx="78" cy="1060" r="8"/>
+    <circle cx="972" cy="1178" r="8"/><circle cx="926" cy="1290" r="8"/>
+    <circle cx="650" cy="1748" r="8"/><circle cx="614" cy="1812" r="8"/><circle cx="750" cy="1866" r="8"/>
+  </g>
+  <g fill="#BB7A80">
+    <circle cx="456" cy="108" r="3.5"/><circle cx="113" cy="738" r="3.5"/><circle cx="926" cy="1290" r="3.5"/><circle cx="614" cy="1812" r="3.5"/>
+  </g>
+  <!-- Relief-like RF propagation at upper right -->
+  <g fill="none" stroke="#E4DEDC" stroke-width="3">
+    <circle cx="1080" cy="260" r="110"/>
+    <circle cx="1080" cy="260" r="170"/>
+    <circle cx="1080" cy="260" r="230"/>
+    <circle cx="1080" cy="260" r="290"/>
+  </g>
+</svg>
