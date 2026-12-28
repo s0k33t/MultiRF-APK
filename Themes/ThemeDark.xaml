@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="MultiRfApp.Themes.ThemeDark">
+
+    <!-- Paleta RFKnife (OSCURO). Sobrescribe las claves App* de Colors.xaml al mergearse. -->
+    <Color x:Key="AppPageBg">#22232E</Color>
+    <Color x:Key="AppChrome">#272936</Color>
+    <Color x:Key="AppCardBg">#30323F</Color>
+    <Color x:Key="AppCardBorder">#424451</Color>
+    <Color x:Key="AppRowBg">#292B37</Color>
+    <Color x:Key="AppText">#FFF3F0</Color>
+    <Color x:Key="AppMuted">#B9B7C2</Color>
+    <Color x:Key="AppAccent">#B94054</Color>
+    <Color x:Key="AppTitle">#FF8D92</Color>
+    <Color x:Key="AppSecondary">#49303B</Color>
+    <Color x:Key="AppDanger">#FF6764</Color>
+    <Color x:Key="AppWarn">#FB6A22</Color>
+    <Color x:Key="AppTrace">#57343F</Color>
+    <!-- Badges soft (oscuro) -->
+    <Color x:Key="AppBadgePurpleText">#D7B5FF</Color>
+    <Color x:Key="AppBadgePurpleBg">#463656</Color>
+    <Color x:Key="AppBadgeGreenText">#8BE3BD</Color>
+    <Color x:Key="AppBadgeGreenBg">#233D37</Color>
+    <Color x:Key="AppBadgeTealText">#8CE3D7</Color>
+    <Color x:Key="AppBadgeTealBg">#293F43</Color>
+</ResourceDictionary>
