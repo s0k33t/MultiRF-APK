@@ -329,30 +329,6 @@
     <Style TargetType="Switch">
         <Setter Property="OnColor" Value="{DynamicResource AppAccent}" />
         <Setter Property="ThumbColor" Value="{StaticResource White}" />
-        <Setter Property="VisualStateManager.VisualStateGroups">
-            <VisualStateGroupList>
-                <VisualStateGroup x:Name="CommonStates">
-                    <VisualState x:Name="Normal" />
-                    <VisualState x:Name="Disabled">
-                        <VisualState.Setters>
-                            <Setter Property="OnColor" Value="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
-                            <Setter Property="ThumbColor" Value="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}" />
-                        </VisualState.Setters>
-                    </VisualState>
-                    <VisualState x:Name="On">
-                        <VisualState.Setters>
-                            <Setter Property="OnColor" Value="{DynamicResource AppAccent}" />
-                            <Setter Property="ThumbColor" Value="{StaticResource White}" />
-                        </VisualState.Setters>
-                    </VisualState>
-                    <VisualState x:Name="Off">
-                        <VisualState.Setters>
-                            <Setter Property="ThumbColor" Value="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray500}}" />
-                        </VisualState.Setters>
-                    </VisualState>
-                </VisualStateGroup>
-            </VisualStateGroupList>
-        </Setter>
     </Style>
 
     <Style TargetType="TimePicker">
@@ -432,8 +408,8 @@
         <Setter Property="Shell.UnselectedColor" Value="{DynamicResource AppMuted}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
         <Setter Property="Shell.TabBarBackgroundColor" Value="{DynamicResource AppChrome}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{DynamicResource AppAccent}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{DynamicResource AppTabActive}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{DynamicResource AppTabActive}" />
         <Setter Property="Shell.TabBarUnselectedColor" Value="{DynamicResource AppMuted}" />
     </Style>
 
