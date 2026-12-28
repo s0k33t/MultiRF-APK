@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.SettingsThemePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
+    Title="Tema">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Label Text="Apariencia" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource AppText}" />
+            <Label Text="Elige el aspecto de la app." FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+            <RadioButton x:Name="RbLight" Content="Claro" GroupName="tema" CheckedChanged="OnPick"
+                         TextColor="{StaticResource AppText}" />
+            <RadioButton x:Name="RbDark" Content="Oscuro" GroupName="tema" CheckedChanged="OnPick"
+                         TextColor="{StaticResource AppText}" />
+            <RadioButton x:Name="RbAuto" Content="Automático (según el sistema)" GroupName="tema" CheckedChanged="OnPick"
+                         TextColor="{StaticResource AppText}" />
+
+            <Label Text="Al cambiar el tema la pantalla se recarga para aplicar los colores."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" Margin="0,8,0,0" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
