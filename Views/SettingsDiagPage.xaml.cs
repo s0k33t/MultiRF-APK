@@ -44,6 +44,8 @@ public partial class SettingsDiagPage : ContentPage
         {
             var d = await _hub.GetRssiAsync();
             DiagBox.Children.Clear();
+            var textColor = Application.Current?.Resources.TryGetValue("AppText", out var tv) == true && tv is Color tc
+                ? tc : Color.FromArgb("#1F2430");
             foreach (var r in d?.Radios ?? new())
             {
                 var col = new VerticalStackLayout { Spacing = 2 };
