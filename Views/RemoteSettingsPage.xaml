@@ -6,12 +6,35 @@
     BackgroundColor="{StaticResource AppPageBg}"
     Title="Ajustes del mando">
 
+    <ContentPage.Resources>
+        <!-- Baldosa de icono del selector: icono + nombre, con punto de "seleccionado" -->
+        <DataTemplate x:Key="IconTile">
+            <Border FlexLayout.Basis="23%" Margin="0,0,0,8" Padding="6" StrokeThickness="1"
+                    Stroke="{StaticResource AppCardBorder}" BackgroundColor="{StaticResource AppCardBg}"
+                    StrokeShape="RoundRectangle 12">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnPickIcon" />
+                </Border.GestureRecognizers>
+                <Grid>
+                    <VerticalStackLayout Spacing="3" HorizontalOptions="Center">
+                        <Image Source="{Binding Icon}" WidthRequest="26" HeightRequest="26" HorizontalOptions="Center" />
+                        <Label Text="{Binding Label}" FontSize="10" HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource AppMuted}" MaxLines="2" LineBreakMode="TailTruncation" />
+                    </VerticalStackLayout>
+                    <Label Text="●" FontSize="12" TextColor="{StaticResource AppAccent}"
+                           HorizontalOptions="End" VerticalOptions="Start" IsVisible="{Binding IsSelected}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentPage.Resources>
+
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
             <Label x:Name="Head" FontSize="16" TextColor="{StaticResource AppText}" />
 
             <Label Text="Icono de la tarjeta" FontSize="13" TextColor="{StaticResource AppMuted}" />
-            <Picker x:Name="PIcon" SelectedIndexChanged="OnIconChanged" />
+            <FlexLayout x:Name="IconFlex" Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween"
+                        BindableLayout.ItemTemplate="{StaticResource IconTile}" />
 
             <Label Text="Contador (rolling)" FontSize="13" TextColor="{StaticResource AppMuted}" />
             <Entry x:Name="ERolling" Keyboard="Numeric" Placeholder="contador" />
