@@ -111,7 +111,10 @@ public partial class ControlPage : ContentPage
         Pad.Children.Clear();
         _advShown = false;
 
-        Pad.Children.Add(BuildHeaderCard());
+        // Cabecera + control en la MISMA tarjeta (separados por una línea fina).
+        var card = new VerticalStackLayout { Spacing = 12 };
+        card.Children.Add(BuildHeaderRow());
+        card.Children.Add(Separator());
 
         // El comando de "abrir/accionar" depende de la capacidad del cover:
         // con 'abrir' -> "abrir"; si no (p.ej. 'pulso') -> "pulsar".
@@ -119,13 +122,14 @@ public partial class ControlPage : ContentPage
 
         if (_kind == 2 || _kind == 3 || _kind == 4)
         {
-            BuildSliders();   // tarjeta unificada + Parar + (si hay lectura) Leer posición
+            card.Children.Add(BuildSlidersBody());
+            Pad.Children.Add(Card(card));
+            AddStopAndRead();
         }
         else if (_kind == 1)
         {
-            var box = new VerticalStackLayout { Spacing = 10 };
-            box.Children.Add(MakeButton("Pulsar", BtnRole.Primary, openCmd));
-            Pad.Children.Add(Card(box));
+            card.Children.Add(MakeButton("Pulsar", BtnRole.Primary, openCmd));
+            Pad.Children.Add(Card(card));
             if (openCmd == "abrir") AddPulseSlider();   // 'pulsar' es momentáneo: el hub ignora secs ahí
         }
         else
@@ -134,7 +138,8 @@ public partial class ControlPage : ContentPage
             box.Children.Add(MakeButton("Subir", BtnRole.Soft, "abrir", "ic_chevron_up"));
             box.Children.Add(MakeButton("■  Parar", BtnRole.Stop, "parar"));
             box.Children.Add(MakeButton("Bajar", BtnRole.Soft, "cerrar", "ic_chevron_down"));
-            Pad.Children.Add(Card(box));
+            card.Children.Add(box);
+            Pad.Children.Add(Card(card));
             AddPulseSlider();
         }
 
@@ -143,7 +148,7 @@ public partial class ControlPage : ContentPage
     }
 
     // ───── Cabecera descriptiva del tipo de mando (icono + título + marca). ─────
-    Border BuildHeaderCard()
+    Grid BuildHeaderRow()
     {
         var (title, subtitle) = HeaderText();
         var iconBase = _isGroup ? "ic_grupo" : RemoteIcons.BaseFor(_remoteId, _kind);
@@ -174,7 +179,7 @@ public partial class ControlPage : ContentPage
             var badge = BrandBadge();
             if (badge != null) grid.Add(badge, 2, 0);
         }
-        return Card(grid);
+        return grid;
     }
 
     (string title, string subtitle) HeaderText()
@@ -199,16 +204,16 @@ public partial class ControlPage : ContentPage
         };
     }
 
-    // kinds 2/3/4: Posición y Orientación en UNA tarjeta. El slider va en % ABIERTA y el
-    // contrato en % CERRADA -> se manda 100 - valor. La orden sale al SOLTAR (DragCompleted).
+    // kinds 2/3/4: Posición y Orientación en el cuerpo de la tarjeta. El slider va en % ABIERTA
+    // y el contrato en % CERRADA -> se manda 100 - valor. La orden sale al SOLTAR (DragCompleted).
     // kind 3 (orientable): mover altura resetea la orientación y orientar baja la posición a ~5%.
     // kind 4 (apilable): posición y orientación son independientes.
-    void BuildSliders()
+    View BuildSlidersBody()
     {
         bool stack = _kind == 4;
         var accent = Res("AppAccent", "#B94054");
         var track = Res("AppRowBg", "#F2EDEB");
-        var card = new VerticalStackLayout { Spacing = 6 };
+        var body = new VerticalStackLayout { Spacing = 6 };
 
         // Posición
         var posHead = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
@@ -224,9 +229,9 @@ public partial class ControlPage : ContentPage
         posEnds.Add(new Label { Text = "Cerrada", FontSize = 11, TextColor = Res("AppMuted", "#686470") }, 0, 0);
         posEnds.Add(new Label { Text = "Abierta", FontSize = 11, TextColor = Res("AppMuted", "#686470"), HorizontalOptions = LayoutOptions.End }, 1, 0);
 
-        card.Children.Add(posHead);
-        card.Children.Add(posSlider);
-        card.Children.Add(posEnds);
+        body.Children.Add(posHead);
+        body.Children.Add(posSlider);
+        body.Children.Add(posEnds);
 
         Slider? tiltSlider = null;
         if (_kind == 3 || _kind == 4)
@@ -249,9 +254,9 @@ public partial class ControlPage : ContentPage
             tEnds.Add(new Label { Text = "0 %", FontSize = 11, TextColor = Res("AppMuted", "#686470") }, 0, 0);
             tEnds.Add(new Label { Text = "100 %", FontSize = 11, TextColor = Res("AppMuted", "#686470"), HorizontalOptions = LayoutOptions.End }, 1, 0);
 
-            card.Children.Add(tHead);
-            card.Children.Add(tiltSlider);
-            card.Children.Add(tEnds);
+            body.Children.Add(tHead);
+            body.Children.Add(tiltSlider);
+            body.Children.Add(tEnds);
         }
 
         posSlider.DragCompleted += async (_, _) =>
@@ -260,15 +265,18 @@ public partial class ControlPage : ContentPage
             if (!stack && tiltSlider != null) tiltSlider.Value = 0;   // mover altura deshace la orientación
         };
 
-        Pad.Children.Add(Card(card));
+        return body;
+    }
 
-        // Parar (oscuro)
+    // Parar (oscuro) y, debajo, Leer posición (radio) si el cover lo soporta. Van FUERA de la
+    // tarjeta para quedar siempre a mano aunque la persiana tenga dos sliders.
+    void AddStopAndRead()
+    {
         var (sbg, sfg) = RoleColors(BtnRole.Stop);
         var stop = new Button { Text = "■  Parar", HeightRequest = 60, FontSize = 18, FontAttributes = FontAttributes.Bold, CornerRadius = 14, BackgroundColor = sbg, TextColor = sfg, Margin = new Thickness(0, 12, 0, 0) };
         stop.Clicked += async (_, _) => { FlashButton(stop, sbg, sfg); await Send("parar"); };
         Pad.Children.Add(stop);
 
-        // Leer posición (radio), debajo de Parar y solo si el cover lo soporta
         if (_canReadPos)
         {
             var rp = GhostButton("Leer posición (radio)");
@@ -276,6 +284,12 @@ public partial class ControlPage : ContentPage
             Pad.Children.Add(rp);
         }
     }
+
+    Border Separator() => new Border
+    {
+        HeightRequest = 1, BackgroundColor = Res("AppCardBorder", "#ECE4E0"),
+        StrokeThickness = 0, Margin = new Thickness(0, 2, 0, 2)
+    };
 
     async Task ReadPos()
     {
@@ -393,10 +407,12 @@ public partial class ControlPage : ContentPage
 
     void AddProgBtn(Layout parent, string text, string cmd, int? rep = null, bool timed = false, bool danger = false, string? confirm = null)
     {
+        var (sbg, sfg) = RoleColors(BtnRole.Soft);
         var b = new Button
         {
-            Text = text, HeightRequest = 52, FontSize = 15, TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb(danger ? "#B00020" : "#455A64"),
+            Text = text, HeightRequest = 52, FontSize = 15, CornerRadius = 12,
+            TextColor = danger ? Colors.White : sfg,
+            BackgroundColor = danger ? Color.FromArgb("#B00020") : sbg,
             Margin = new Thickness(0, 0, 0, 6)
         };
         b.Clicked += async (_, _) => await ProgTx(cmd, rep, timed, confirm);
@@ -418,11 +434,14 @@ public partial class ControlPage : ContentPage
 
     void AddMacroBtn(Layout parent, ProgMacro m)
     {
+        bool dgr = m.Confirm != null;
+        var (sbg, sfg) = RoleColors(BtnRole.Soft);
         var b = new Button
         {
             Text = m.Label + (m.Note != null ? " · " + m.Note : ""),
-            HeightRequest = 52, FontSize = 14, TextColor = Colors.White,
-            BackgroundColor = Color.FromArgb(m.Confirm != null ? "#B00020" : "#455A64"),
+            HeightRequest = 52, FontSize = 14, CornerRadius = 12,
+            TextColor = dgr ? Colors.White : sfg,
+            BackgroundColor = dgr ? Color.FromArgb("#B00020") : sbg,
             Margin = new Thickness(0, 0, 0, 6)
         };
         b.Clicked += async (_, _) => await RunMacro(m);
@@ -514,7 +533,7 @@ public partial class ControlPage : ContentPage
 
         var sync = new Button {
             Text = "Sincronizar (asociar persiana)", HeightRequest = 52, FontSize = 15,
-            TextColor = Colors.White, BackgroundColor = Color.FromArgb("#00796B")
+            CornerRadius = 12, TextColor = Colors.White, BackgroundColor = Res("AppAccent", "#B94054")
         };
         sync.Clicked += async (_, _) =>
         {
