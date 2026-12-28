@@ -13,9 +13,6 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <Image Grid.RowSpan="2" Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}"
-               Aspect="AspectFill" InputTransparent="True" />
-
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="12,10,12,2" VerticalOptions="Center">
             <ScrollView Grid.Column="0" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <HorizontalStackLayout x:Name="BandBar" Spacing="14" />
