@@ -51,8 +51,17 @@ public partial class BrowseMqttPage : ContentPage
         IEnumerable<MqttCatalogEntry> view = _all;
         if (q.Length > 0)
             view = _all.Where(x => x.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-                                || x.StateTopic.Contains(q, StringComparison.OrdinalIgnoreCase));
-        List.ItemsSource = view.ToList();
+                                || x.StateTopic.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                || x.DeviceName.Contains(q, StringComparison.OrdinalIgnoreCase));
+        // Agrupado por aparato (Opcion A): cabecera = device del config, entidades debajo.
+        // Los que no traen device van a "Otros", al final.
+        var groups = view
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.DeviceName) ? "Otros" : x.DeviceName)
+            .OrderBy(g => g.Key == "Otros" ? 1 : 0)
+            .ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new MqttDeviceGroup(g.Key, g.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)))
+            .ToList();
+        List.ItemsSource = groups;
     }
 
     async void OnRefresh(object? sender, EventArgs e)
@@ -89,4 +98,12 @@ public partial class BrowseMqttPage : ContentPage
             await DisplayAlert("Error", ex.Message, "OK");
         }
     }
+}
+
+/// <summary>Grupo de entidades MQTT por aparato (cabecera del CollectionView agrupado).</summary>
+public class MqttDeviceGroup : List<MultiRfApp.Services.MqttCatalogEntry>
+{
+    public string Name { get; }
+    public MqttDeviceGroup(string name, IEnumerable<MultiRfApp.Services.MqttCatalogEntry> items)
+        : base(items.ToList()) => Name = name;
 }
