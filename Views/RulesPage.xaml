@@ -18,23 +18,80 @@
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,4" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
-                                BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 12">
+                        <Border Margin="0,5" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                                BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 14">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnEdit" />
                             </Border.GestureRecognizers>
-                            <VerticalStackLayout Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                    <VerticalStackLayout>
-                                        <Label Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}" />
-                                        <Label Text="{Binding Subtitle}" FontSize="12" TextColor="{StaticResource AppMuted}" />
-                                    </VerticalStackLayout>
-                                    <Switch Grid.Column="1" VerticalOptions="Center"
+
+                            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*,Auto"
+                                  ColumnSpacing="12" RowSpacing="12">
+
+                                <!-- Icono rayo en cuadro de acento -->
+                                <Border Grid.Row="0" Grid.Column="0" WidthRequest="44" HeightRequest="44"
+                                        BackgroundColor="{StaticResource AppAccent}" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12" VerticalOptions="Start">
+                                    <Image Source="{Binding IconSource}" WidthRequest="24" HeightRequest="24"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+
+                                <!-- Nombre + prioridad -->
+                                <VerticalStackLayout Grid.Row="0" Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold"
+                                           TextColor="{StaticResource AppText}" />
+                                    <Label Text="{Binding Subtitle}" FontSize="12" TextColor="{StaticResource AppMuted}" />
+                                </VerticalStackLayout>
+
+                                <!-- Badge "Activa" + switch -->
+                                <VerticalStackLayout Grid.Row="0" Grid.Column="2" Spacing="6"
+                                                     HorizontalOptions="End" VerticalOptions="Start">
+                                    <Border IsVisible="{Binding IsActive}" Padding="9,3" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 9" HorizontalOptions="End"
+                                            BackgroundColor="{DynamicResource AppBadgeGreenBg}">
+                                        <Label Text="Activa" FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppBadgeGreenText}" />
+                                    </Border>
+                                    <Switch HorizontalOptions="End"
                                             IsToggled="{Binding IsActive, Mode=OneWay}" Toggled="OnToggle" />
-                                </Grid>
-                                <Button Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
+                                </VerticalStackLayout>
+
+                                <!-- Detalle horario: hora grande + simulación + días -->
+                                <VerticalStackLayout Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                                     Spacing="10" IsVisible="{Binding IsTimed}">
+
+                                    <HorizontalStackLayout Spacing="8" IsVisible="{Binding ShowTime}">
+                                        <Border WidthRequest="26" HeightRequest="26" StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 7" VerticalOptions="Center"
+                                                BackgroundColor="{StaticResource AppRowBg}">
+                                            <Label Text="🕐" FontSize="13" HorizontalOptions="Center" VerticalOptions="Center" />
+                                        </Border>
+                                        <Label Text="{Binding TimeLabel}" FontSize="30" FontAttributes="Bold"
+                                               TextColor="{StaticResource AppText}" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+
+                                    <Label Text="{Binding SimLabel}" IsVisible="{Binding ShowSim}"
+                                           FontSize="12" TextColor="{StaticResource AppMuted}" />
+
+                                    <HorizontalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding DayChips}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border WidthRequest="30" HeightRequest="30" Padding="0"
+                                                        StrokeThickness="0" StrokeShape="RoundRectangle 8"
+                                                        BackgroundColor="{Binding Bg}">
+                                                    <Label Text="{Binding Label}" FontSize="12" FontAttributes="Bold"
+                                                           TextColor="{Binding Fg}"
+                                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+
+                                <!-- Liberar enclavamiento -->
+                                <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+                                        Text="Liberar enclavamiento" IsVisible="{Binding Latched}"
                                         Clicked="OnRelease" BackgroundColor="{StaticResource AppWarn}" TextColor="White" />
-                            </VerticalStackLayout>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
