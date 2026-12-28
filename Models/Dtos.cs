@@ -621,6 +621,14 @@ public class RuleVm : INotifyPropertyChanged
 
     public bool Latched { get; }
 
+    public string IconSource { get; }
+    public bool IsTimed { get; }
+    public bool ShowTime { get; }
+    public string TimeLabel { get; }
+    public bool ShowSim { get; }
+    public string SimLabel { get; }
+    public List<DayChip> DayChips { get; }
+
     public RuleVm(RuleDto d)
     {
         Id = d.Id;
@@ -631,7 +639,46 @@ public class RuleVm : INotifyPropertyChanged
         if (d.Seg != 0) s += " · seguridad";
         if (Latched) s += " · ENCLAVADA";
         Subtitle = s;
+
+        IconSource = ProtoPalette.IsDark() ? "ic_automatizaciones_dark.png" : "ic_automatizaciones.png";
+
+        // Disparador horario: SRC_CLOCK (2) guarda la hora en minutos en Thr; SRC_ASTRO (3) = amanecer/atardecer (A).
+        var clock = d.Trig?.FirstOrDefault(t => t.S == 2);
+        var astro = d.Trig?.FirstOrDefault(t => t.S == 3);
+        IsTimed = clock != null || astro != null;
+        if (clock != null) { TimeLabel = MinToHHMM((int)clock.Thr); ShowTime = true; }
+        else if (astro != null) { TimeLabel = astro.A != 0 ? "Atardecer" : "Amanecer"; ShowTime = true; }
+        else { TimeLabel = ""; }
+
+        if (d.Jit > 0) { SimLabel = $"Simulación de presencia · ±{d.Jit} min"; ShowSim = true; }
+        else { SimLabel = ""; }
+
+        var names = new[] { "L", "M", "X", "J", "V", "S", "D" };
+        DayChips = new List<DayChip>(7);
+        for (int i = 0; i < 7; i++) DayChips.Add(new DayChip(names[i], ((d.Days >> i) & 1) != 0));
     }
+
+    static string MinToHHMM(int m) { m = ((m % 1440) + 1440) % 1440; return $"{m / 60:D2}:{m % 60:D2}"; }
+}
+
+/// <summary>Chip de día (L..D) para la tarjeta de regla, con colores ya resueltos por tema.</summary>
+public class DayChip
+{
+    public string Label { get; }
+    public bool On { get; }
+    public Color Bg { get; }
+    public Color Fg { get; }
+    public DayChip(string label, bool on)
+    {
+        Label = label; On = on;
+        var accent = Res("AppAccent", "#B94054");
+        var field  = Res("AppRowBg",  "#F2EDEB");
+        var muted  = Res("AppMuted",  "#686470");
+        Bg = on ? accent : field;
+        Fg = on ? Colors.White : muted;
+    }
+    static Color Res(string key, string fb) =>
+        Application.Current?.Resources.TryGetValue(key, out var v) == true && v is Color c ? c : Color.FromArgb(fb);
 }
 
 /// <summary>Vista de un grupo: resuelve los ids de miembro a nombres de mando.</summary>
