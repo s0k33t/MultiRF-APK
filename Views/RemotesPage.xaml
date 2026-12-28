@@ -6,6 +6,7 @@
     BackgroundColor="{StaticResource AppPageBg}"
     Title="Mandos">
 
+    <Grid>
     <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
         <CollectionView x:Name="List" Margin="12" SelectionMode="Single" SelectionChanged="OnSelect">
             <CollectionView.EmptyView>
@@ -34,5 +35,12 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
     </RefreshView>
+
+        <!-- FAB crear mando -->
+        <Button Text="+" Clicked="OnAdd"
+                HorizontalOptions="End" VerticalOptions="End" Margin="0,0,20,20"
+                WidthRequest="58" HeightRequest="58" CornerRadius="29"
+                FontSize="26" BackgroundColor="{StaticResource AppAccent}" TextColor="White" />
+    </Grid>
 
 </ContentPage>
