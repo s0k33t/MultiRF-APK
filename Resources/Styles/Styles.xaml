@@ -406,16 +406,17 @@
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}" />
-        <Setter Property="Shell.ForegroundColor" Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource SecondaryDarkText}}" />
-        <Setter Property="Shell.TitleColor" Value="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource SecondaryDarkText}}" />
-        <Setter Property="Shell.DisabledColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray950}}" />
-        <Setter Property="Shell.UnselectedColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray200}}" />
+        <!-- RFKnife: chrome/tabs desde los tokens App* (DynamicResource -> cambian al conmutar tema) -->
+        <Setter Property="Shell.BackgroundColor" Value="{DynamicResource AppChrome}" />
+        <Setter Property="Shell.ForegroundColor" Value="{DynamicResource AppText}" />
+        <Setter Property="Shell.TitleColor" Value="{DynamicResource AppText}" />
+        <Setter Property="Shell.DisabledColor" Value="{DynamicResource AppMuted}" />
+        <Setter Property="Shell.UnselectedColor" Value="{DynamicResource AppMuted}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Black}}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{AppThemeBinding Light={StaticResource Magenta}, Dark={StaticResource White}}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{AppThemeBinding Light={StaticResource Magenta}, Dark={StaticResource White}}" />
-        <Setter Property="Shell.TabBarUnselectedColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource Gray200}}" />
+        <Setter Property="Shell.TabBarBackgroundColor" Value="{DynamicResource AppChrome}" />
+        <Setter Property="Shell.TabBarForegroundColor" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Shell.TabBarTitleColor" Value="{DynamicResource AppAccent}" />
+        <Setter Property="Shell.TabBarUnselectedColor" Value="{DynamicResource AppMuted}" />
     </Style>
 
     <Style TargetType="NavigationPage">
