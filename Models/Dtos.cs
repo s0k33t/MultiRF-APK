@@ -267,7 +267,9 @@ public static class ProtoPalette
         "#DB2777", // 11 HCS101
         "#475569", // 12 MIK
     };
-    public static Color Of(int p) => Color.FromArgb(p >= 0 && p < Hex.Length ? Hex[p] : "#475569");
+    public static Color Of(int p) => Color.FromArgb(
+        p == ProtoNames.KEELOQ ? "#EA580C"                        // KeeLoq (15): color propio (las marcas se distinguen por el texto del badge)
+        : (p >= 0 && p < Hex.Length ? Hex[p] : "#475569"));
 }
 
 /// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
