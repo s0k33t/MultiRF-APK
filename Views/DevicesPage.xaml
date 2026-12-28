@@ -8,7 +8,6 @@
 
     <ContentPage.ToolbarItems>
         <ToolbarItem x:Name="HaItem" Text="HA" Clicked="OnBrowseHa" />
-        <ToolbarItem Text="+ MQTT" Clicked="OnAddMqtt" />
         <ToolbarItem Text="Ignorados" Clicked="OnManageIgnored" />
     </ContentPage.ToolbarItems>
 
