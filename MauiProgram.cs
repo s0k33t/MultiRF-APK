@@ -42,6 +42,7 @@ public static class MauiProgram
 		builder.Services.AddTransient<SettingsTimePage>();
 		builder.Services.AddTransient<SettingsBlePage>();
 		builder.Services.AddTransient<SettingsRemotePage>();
+		builder.Services.AddTransient<SettingsThemePage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
