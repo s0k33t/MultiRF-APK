@@ -35,7 +35,11 @@ public partial class RemotesPage : ContentPage
         _appliedView = view;
         if (view == "mosaico")
         {
-            List.ItemsLayout = new GridItemsLayout(2, ItemsLayoutOrientation.Vertical);
+            List.ItemsLayout = new GridItemsLayout(2, ItemsLayoutOrientation.Vertical)
+            {
+                VerticalItemSpacing = 8,
+                HorizontalItemSpacing = 8,
+            };
             List.ItemTemplate = (DataTemplate)Resources["TplRemoteTile"];
         }
         else
@@ -74,6 +78,7 @@ public partial class RemotesPage : ContentPage
 
             BindableLayout.SetItemsSource(GroupsFlex, groups);
             GroupsHeader.IsVisible = groups.Count > 0;
+            MandosTitle.IsVisible = mandos.Count > 0;
             List.ItemsSource = mandos;
         }
         catch (Exception ex)
