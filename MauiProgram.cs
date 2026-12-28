@@ -36,6 +36,12 @@ public static class MauiProgram
 		builder.Services.AddTransient<AddManualPage>();
 		builder.Services.AddTransient<CapturePage>();
 		builder.Services.AddTransient<BrowseMqttPage>();
+		builder.Services.AddTransient<SettingsHubPage>();
+		builder.Services.AddTransient<SettingsMqttPage>();
+		builder.Services.AddTransient<SettingsDiagPage>();
+		builder.Services.AddTransient<SettingsTimePage>();
+		builder.Services.AddTransient<SettingsBlePage>();
+		builder.Services.AddTransient<SettingsRemotePage>();
 
 #if DEBUG
 		builder.Logging.AddDebug();
