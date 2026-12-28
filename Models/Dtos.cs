@@ -368,6 +368,14 @@ public static class RemoteIcons
         if (ov != "auto" && !string.IsNullOrEmpty(ov)) return ov;
         return kind == 1 ? "ic_garaje" : "ic_persiana";
     }
+
+    /// <summary>PNG a mostrar en el selector para una clave (resuelve "auto" al icono por kind)
+    /// y aplica la variante clara/oscura del tema activo.</summary>
+    public static string DisplayPng(string key, int kind)
+    {
+        var baseName = (key == "auto") ? (kind == 1 ? "ic_garaje" : "ic_persiana") : key;
+        return ProtoPalette.IsDark() ? baseName + "_dark.png" : baseName + ".png";
+    }
 }
 
 /// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
