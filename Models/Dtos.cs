@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.ComponentModel;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Storage;
 
 namespace MultiRfApp.Models;
 
@@ -310,6 +311,32 @@ public static class ProtoPalette
     public static Color Of(int p) => Base(p);
 }
 
+/// <summary>Iconos elegibles por mando (tarjeta) + override local por id (Preferences).
+/// "auto" = segun el tipo de control (kind). Ampliar Options con estancias (Comedor, Bano...)
+/// a medida que se anadan los SVG ic_* correspondientes.</summary>
+public static class RemoteIcons
+{
+    // (clave de icono SVG base, etiqueta visible). El primero ("auto") es el valor por defecto.
+    public static readonly (string Key, string Label)[] Options =
+    {
+        ("auto",        "Automatico (por tipo)"),
+        ("ic_garaje",   "Garaje"),
+        ("ic_persiana", "Persiana"),
+    };
+
+    static string PrefKey(int remoteId) => $"remote_icon_{remoteId}";
+    public static string GetOverride(int remoteId) => Preferences.Get(PrefKey(remoteId), "auto");
+    public static void SetOverride(int remoteId, string? key) => Preferences.Set(PrefKey(remoteId), string.IsNullOrEmpty(key) ? "auto" : key);
+
+    /// <summary>Base del icono de un mando: override si lo hay, si no por kind (1 boton -> garaje).</summary>
+    public static string BaseFor(int remoteId, int kind)
+    {
+        var ov = GetOverride(remoteId);
+        if (ov != "auto" && !string.IsNullOrEmpty(ov)) return ov;
+        return kind == 1 ? "ic_garaje" : "ic_persiana";
+    }
+}
+
 /// <summary>Tipos de mando (kind). El indice en All coincide con el valor kind (0..4).</summary>
 public static class Kinds
 {
@@ -469,8 +496,8 @@ public class RemoteListItemVm
         BadgeText = ProtoNames.Label(d.Proto, d.Variant);
         BadgeColor = ProtoPalette.TextOf(d.Proto);
         BadgeBg = ProtoPalette.BgOf(d.Proto);
-        // Icono por tipo de control: kind 1 (un boton / pulsar) -> garaje; resto (subir/stop/bajar) -> persiana.
-        IconSource = CardIcon(d.Kind == 1 ? "ic_garaje" : "ic_persiana");
+        // Icono de la tarjeta: override local si lo hay, si no por tipo de control (kind).
+        IconSource = CardIcon(RemoteIcons.BaseFor(d.Id, d.Kind));
         ShowMenu = true;
     }
 
