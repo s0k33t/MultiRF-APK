@@ -22,6 +22,12 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("groups", typeof(GroupsPage));
         Routing.RegisterRoute("vars", typeof(VarsPage));
         Routing.RegisterRoute("settings", typeof(SettingsPage));
+        Routing.RegisterRoute("sethub", typeof(SettingsHubPage));       // Ajustes -> Hub + Sistema + OTA
+        Routing.RegisterRoute("setmqtt", typeof(SettingsMqttPage));     // Ajustes -> MQTT
+        Routing.RegisterRoute("setdiag", typeof(SettingsDiagPage));     // Ajustes -> Diagnostico + freqcal
+        Routing.RegisterRoute("settime", typeof(SettingsTimePage));     // Ajustes -> Hora y ubicacion
+        Routing.RegisterRoute("setble", typeof(SettingsBlePage));       // Ajustes -> Bluetooth
+        Routing.RegisterRoute("setremote", typeof(SettingsRemotePage)); // Ajustes -> Acceso remoto
         Routing.RegisterRoute("groupmembers", typeof(GroupMembersPage));   // Grupos -> editor de miembros
         Routing.RegisterRoute("addmanual", typeof(AddManualPage));         // Añadir -> alta manual
         Routing.RegisterRoute("capture", typeof(CapturePage));             // Añadir -> clonar por marca
