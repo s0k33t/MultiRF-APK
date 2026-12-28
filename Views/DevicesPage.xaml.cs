@@ -57,15 +57,20 @@ public partial class DevicesPage : ContentPage
             var radios = await _hub.GetRadiosAsync();
             _settingBand = true;
             BandBar.Children.Clear();
+            // Colores del tema activo (claro/oscuro); si el recurso no esta, fallback a los de antes.
+            Color ThemeColor(string key, string fallback) =>
+                Application.Current?.Resources.TryGetValue(key, out var v) == true && v is Color c ? c : Color.FromArgb(fallback);
+            var bandLabelColor = ThemeColor("AppMuted", "#6B7280");
+            var pickerTextColor = ThemeColor("AppText", "#1F2430");
             foreach (var r in radios)
             {
                 var bands = r.Bands ?? new();
                 if (bands.Count == 0) continue;
 
                 var col = new VerticalStackLayout { Spacing = 2 };
-                col.Add(new Label { Text = r.Label, FontSize = 11, TextColor = Color.FromArgb("#6B7280") });
+                col.Add(new Label { Text = r.Label, FontSize = 11, TextColor = bandLabelColor });
 
-                var picker = new Picker { TextColor = Color.FromArgb("#1F2430"), MinimumWidthRequest = 130 };
+                var picker = new Picker { TextColor = pickerTextColor, MinimumWidthRequest = 130 };
                 var hz = new List<long>();
                 int sel = 0;
                 for (int i = 0; i < bands.Count; i++)
