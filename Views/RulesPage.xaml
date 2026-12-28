@@ -3,8 +3,12 @@
     x:Class="MultiRfApp.Views.RulesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    BackgroundColor="{StaticResource AppPageBg}"
+    BackgroundColor="Transparent"
     Title="Automatizaciones">
+
+    <ContentPage.Background>
+        <ImageBrush Source="{AppThemeBinding Light=rfknife_bg_claro.png, Dark=rfknife_bg_oscuro.png}" Stretch="AspectFill" />
+    </ContentPage.Background>
 
     <Grid>
         <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
