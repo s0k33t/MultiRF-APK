@@ -6,35 +6,85 @@
     BackgroundColor="{StaticResource AppPageBg}"
     Title="Mandos">
 
-    <Grid>
-    <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
-        <CollectionView x:Name="List" Margin="12" SelectionMode="Single" SelectionChanged="OnSelect">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Padding="24" VerticalOptions="Center">
-                    <Label Text="Sin mandos" FontSize="18" HorizontalOptions="Center" />
-                    <Label Text="Añade uno desde el menú › Añadir mando, y desliza para refrescar."
-                           FontSize="13" TextColor="{StaticResource AppMuted}" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,4" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
-                            BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 12">
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                            <Label Text="{Binding Name}" FontSize="17" TextColor="{StaticResource AppText}" VerticalOptions="Center" />
-                            <Border Grid.Column="1" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
-                                    StrokeShape="RoundRectangle 9" VerticalOptions="Center">
-                                <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
-                            </Border>
-                            <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44" VerticalOptions="Center"
-                                    IsVisible="{Binding ShowMenu}"
-                                    BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
-                        </Grid>
+    <ContentPage.Resources>
+
+        <!-- Modo LISTA: fila ancha nombre + badge + menu -->
+        <DataTemplate x:Key="TplRemoteRow">
+            <Border Margin="0,4" Padding="14" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                    BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 12">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                    <Label Text="{Binding Name}" FontSize="17" TextColor="{StaticResource AppText}" VerticalOptions="Center" />
+                    <Border Grid.Column="1" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 9" VerticalOptions="Center">
+                        <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
                     </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+                    <Button Grid.Column="2" Text="⋯" FontSize="20" WidthRequest="44" VerticalOptions="Center"
+                            IsVisible="{Binding ShowMenu}"
+                            BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Modo MOSAICO: baldosa de mando -->
+        <DataTemplate x:Key="TplRemoteTile">
+            <Border Margin="4" Padding="12" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                    BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 14">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6" HeightRequest="118">
+                    <Button Grid.Row="0" Text="⋯" FontSize="18" HeightRequest="26" Padding="0"
+                            HorizontalOptions="End" VerticalOptions="Start" IsVisible="{Binding ShowMenu}"
+                            BackgroundColor="Transparent" TextColor="{StaticResource AppMuted}" Clicked="OnMenu" />
+                    <Label Grid.Row="1" Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}"
+                           VerticalOptions="Center" LineBreakMode="TailTruncation" MaxLines="2" />
+                    <Border Grid.Row="2" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 9" HorizontalOptions="Start">
+                        <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Baldosa de GRUPO (siempre mosaico, en la cabecera). Tap -> control de grupo -->
+        <DataTemplate x:Key="TplGroupTile">
+            <Border FlexLayout.Basis="47%" Margin="4" Padding="12" StrokeThickness="1" Stroke="{StaticResource AppCardBorder}"
+                    BackgroundColor="{StaticResource AppCardBg}" StrokeShape="RoundRectangle 14">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGroupTap" />
+                </Border.GestureRecognizers>
+                <Grid RowDefinitions="*,Auto" RowSpacing="6" HeightRequest="96">
+                    <Label Grid.Row="0" Text="{Binding Name}" FontSize="16" TextColor="{StaticResource AppText}"
+                           VerticalOptions="Center" LineBreakMode="TailTruncation" MaxLines="2" />
+                    <Border Grid.Row="1" Padding="9,4" BackgroundColor="{Binding BadgeBg}" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 9" HorizontalOptions="Start">
+                        <Label Text="{Binding BadgeText}" FontSize="12" FontAttributes="Bold" TextColor="{Binding BadgeColor}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+    </ContentPage.Resources>
+
+    <Grid>
+        <RefreshView x:Name="Refresh" Refreshing="OnRefresh">
+            <CollectionView x:Name="List" Margin="12" SelectionMode="Single" SelectionChanged="OnSelect">
+
+                <CollectionView.Header>
+                    <VerticalStackLayout x:Name="GroupsHeader" IsVisible="False" Spacing="6" Margin="0,0,0,6">
+                        <Label Text="Grupos" FontSize="14" FontAttributes="Bold" TextColor="{StaticResource AppMuted}" Margin="2,0" />
+                        <FlexLayout x:Name="GroupsFlex" Wrap="Wrap" Direction="Row" JustifyContent="SpaceBetween"
+                                    BindableLayout.ItemTemplate="{StaticResource TplGroupTile}" />
+                    </VerticalStackLayout>
+                </CollectionView.Header>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" VerticalOptions="Center">
+                        <Label Text="Sin mandos" FontSize="18" HorizontalOptions="Center" />
+                        <Label Text="Añade uno con el botón + de abajo a la derecha, y desliza para refrescar."
+                               FontSize="13" TextColor="{StaticResource AppMuted}" HorizontalTextAlignment="Center" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+            </CollectionView>
+        </RefreshView>
 
         <!-- FAB crear mando -->
         <Button Text="+" Clicked="OnAdd"
