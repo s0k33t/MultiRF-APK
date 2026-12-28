@@ -239,6 +239,9 @@ public static class ProtoNames
     /// <summary>Etiqueta de cara al cliente: KeeLoq (proto 15) -> marca por variante; el resto -> nombre de proto.</summary>
     public static string Label(int proto, int variant) =>
         proto == KEELOQ ? BrandCatalog.KeeloqName(variant) : Of(proto);
+    /// <summary>Como Label pero para DETECTADOS por RX: marcas de MK compartida salen como "Allmatic +2".</summary>
+    public static string LabelDetected(int proto, int variant) =>
+        proto == KEELOQ ? BrandCatalog.KeeloqDetectedName(variant) : Of(proto);
     public static IReadOnlyList<string> All => N;
 
     // Protos con tratamiento especial en el alta (indices del enum).
@@ -372,6 +375,32 @@ public static class BrandCatalog
         foreach (var it in Items) if (it.Proto == 15 && it.Variant == variant) return it.Marca;
         return "KeeLoq";
     }
+
+    // Grupos de marcas KeeLoq que comparten MK+learning -> emiten identico -> INDISTINGUIBLES por RF.
+    // DEBE reflejar las MK iguales de KL_BRANDS (firmware keeloq_brands.c). Hoy solo el grupo XOR.
+    static readonly int[][] KeeloqMkGroups = { new[] { 18, 19, 20 } };  // Allmatic / Apil / Beninca
+
+    /// <summary>Indices que comparten MK con 'variant' (incluido el propio); solo el propio si no comparte.</summary>
+    public static IReadOnlyList<int> KeeloqGroup(int variant)
+    {
+        foreach (var g in KeeloqMkGroups) if (System.Array.IndexOf(g, variant) >= 0) return g;
+        return new[] { variant };
+    }
+
+    /// <summary>Nombre para DETECTADOS: si comparte MK, "Allmatic +2"; si es unica, la marca.</summary>
+    public static string KeeloqDetectedName(int variant)
+    {
+        var g = KeeloqGroup(variant);
+        return g.Count > 1 ? $"{KeeloqName(variant)} +{g.Count - 1}" : KeeloqName(variant);
+    }
+
+    /// <summary>Marcas del grupo de MK compartida (nombre + variante) para el selector al guardar.</summary>
+    public static List<(string Name, int Variant)> KeeloqGroupBrands(int variant)
+    {
+        var outp = new List<(string, int)>();
+        foreach (var v in KeeloqGroup(variant)) outp.Add((KeeloqName(v), v));
+        return outp;
+    }
 }
 
 /// <summary>Fila de la lista de Mandos: un MANDO (tap -> control; menu renombrar/borrar) o un
@@ -443,7 +472,7 @@ public class RfRemoteVm
         Hint = d.Proto == 9 ? "pulsa PROG y luego un botón"
              : d.Proto == ProtoNames.BFT ? "pulsa un botón normal para completar"
              : "pulsa un botón para completar";
-        Title = $"{ProtoNames.Label(d.Proto, d.Variant)} · {d.Serial}";
+        Title = $"{ProtoNames.LabelDetected(d.Proto, d.Variant)} · {d.Serial}";
         var p = new List<string>();
         if (d.Proto == ProtoNames.V2) p.Add($"botón {d.Button}");
         p.Add($"rolling {d.Rolling}");
@@ -654,7 +683,7 @@ public class DeviceVm : INotifyPropertyChanged
 
     public static DeviceVm FromRemote(RfRemoteVm rm) => new(
         $"m{rm.Proto}:{rm.SerialHex}",
-        $"{ProtoNames.Label(rm.Proto, rm.Variant)} · mando", ProtoNames.Label(rm.Proto, rm.Variant), $"#{rm.SerialHex}", rm.Sub, false,
+        $"{ProtoNames.LabelDetected(rm.Proto, rm.Variant)} · mando", ProtoNames.LabelDetected(rm.Proto, rm.Variant), $"#{rm.SerialHex}", rm.Sub, false,
         0, 0, 0, isRemote: true, remote: rm);
 
     static int InferClass(int? door, int? motion, int? temp)
