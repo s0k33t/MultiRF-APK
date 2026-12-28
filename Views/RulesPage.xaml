@@ -63,7 +63,9 @@
                                         <Border WidthRequest="26" HeightRequest="26" StrokeThickness="0"
                                                 StrokeShape="RoundRectangle 7" VerticalOptions="Center"
                                                 BackgroundColor="{StaticResource AppRowBg}">
-                                            <Label Text="🕐" FontSize="13" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            <Image WidthRequest="15" HeightRequest="15"
+                                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                                   Source="{AppThemeBinding Light=ic_reloj.png, Dark=ic_reloj_dark.png}" />
                                         </Border>
                                         <Label Text="{Binding TimeLabel}" FontSize="30" FontAttributes="Bold"
                                                TextColor="{StaticResource AppText}" VerticalOptions="Center" />
