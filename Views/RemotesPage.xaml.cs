@@ -61,6 +61,9 @@ public partial class RemotesPage : ContentPage
 
     async void OnRefresh(object? sender, EventArgs e) => await Load();
 
+    // FAB -> crear un mando nuevo (landing "Anadir mando").
+    async void OnAdd(object? sender, EventArgs e) => await Shell.Current.GoToAsync("add");
+
     async void OnSelect(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is RemoteListItemVm vm)
