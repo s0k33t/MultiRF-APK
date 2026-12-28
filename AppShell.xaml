@@ -4,14 +4,14 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:views="clr-namespace:MultiRfApp.Views"
-    Title="Persianes Ricart"
+    Title="RFNexus"
     FlyoutBehavior="Flyout">
 
     <!-- Tabs inferiores (uso diario): la raiz unica de la app -->
     <TabBar>
-        <ShellContent Title="Mandos" Route="mandos" ContentTemplate="{DataTemplate views:RemotesPage}" />
-        <ShellContent Title="Dispositivos" Route="devices" ContentTemplate="{DataTemplate views:DevicesPage}" />
-        <ShellContent Title="Automatizaciones" Route="auto" ContentTemplate="{DataTemplate views:RulesPage}" />
+        <ShellContent Title="Mandos" Route="mandos" Icon="ic_mandos.png" ContentTemplate="{DataTemplate views:RemotesPage}" />
+        <ShellContent Title="Dispositivos" Route="devices" Icon="ic_dispositivos.png" ContentTemplate="{DataTemplate views:DevicesPage}" />
+        <ShellContent Title="Automatizaciones" Route="auto" Icon="ic_automatizaciones.png" ContentTemplate="{DataTemplate views:RulesPage}" />
     </TabBar>
 
     <!-- Hamburguesa: NO son raices. Cada uno navega (push) sobre el tab actual,
