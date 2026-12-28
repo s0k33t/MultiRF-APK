@@ -72,7 +72,7 @@ public partial class RemotesPage : ContentPage
             // Firma por modo + grupos + mandos. Si no cambio nada, no reasignes (no salta el scroll).
             var sig = _appliedView + "#"
                     + string.Join("|", groups.Select(v => $"g{v.Id}:{v.Name}")) + "#"
-                    + string.Join("|", mandos.Select(v => $"r{v.Id}:{v.Name}"));
+                    + string.Join("|", mandos.Select(v => $"r{v.Id}:{v.Name}:{v.IconSource}"));
             if (sig == _sig && List.ItemsSource != null) return;
             _sig = sig;
 
