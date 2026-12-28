@@ -104,7 +104,10 @@ public partial class RemotesPage : ContentPage
     // Tap en un GRUPO (baldosa de la cabecera).
     async void OnGroupTap(object? sender, TappedEventArgs e)
     {
-        if ((sender as BindableObject)?.BindingContext is not RemoteListItemVm vm) return;
+        // Segun version de MAUI, sender puede ser el Border o el propio TapGestureRecognizer.
+        var ctx = (sender as BindableObject)?.BindingContext
+               ?? ((sender as GestureRecognizer)?.Parent as BindableObject)?.BindingContext;
+        if (ctx is not RemoteListItemVm vm) return;
         await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto=0&grp=1");
     }
 
