@@ -1,4 +1,5 @@
 using System.Linq;
+using Microsoft.Maui.Storage;
 using MultiRfApp.Models;
 using MultiRfApp.Services;
 
@@ -7,7 +8,8 @@ namespace MultiRfApp.Views;
 public partial class RemotesPage : ContentPage
 {
     readonly HubClient _hub;
-    string _sig = "";   // firma de la lista pintada: no reconstruir si no cambio (no salta el scroll)
+    string _sig = "";          // firma de lo pintado: no reconstruir si no cambio (no salta el scroll)
+    string _appliedView = "";  // modo de vista ya aplicado al CollectionView
 
     public RemotesPage(HubClient hub)
     {
@@ -15,23 +17,43 @@ public partial class RemotesPage : ContentPage
         _hub = hub;
     }
 
+    static string RemotesView => Preferences.Get("remotes_view", "lista");
+
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        ApplyViewMode();   // por si cambio el ajuste de vista en Ajustes
         await Load();
+    }
+
+    /// <summary>Fija layout + plantilla del CUERPO (mandos) segun el ajuste. Los grupos (cabecera)
+    /// van siempre en mosaico. Si el modo cambia, fuerza repintar (resetea la firma).</summary>
+    void ApplyViewMode()
+    {
+        var view = RemotesView;
+        if (view == _appliedView) return;
+        _appliedView = view;
+        if (view == "mosaico")
+        {
+            List.ItemsLayout = new GridItemsLayout(2, ItemsLayoutOrientation.Vertical);
+            List.ItemTemplate = (DataTemplate)Resources["TplRemoteTile"];
+        }
+        else
+        {
+            List.ItemsLayout = new LinearItemsLayout(ItemsLayoutOrientation.Vertical);
+            List.ItemTemplate = (DataTemplate)Resources["TplRemoteRow"];
+        }
+        _sig = "";   // cambio de plantilla -> hay que reasignar ItemsSource
     }
 
     async Task Load()
     {
         try
         {
-            // Mandos y grupos en la MISMA lista: los grupos primero (badge "Grupo"), luego los
-            // mandos. Asi se controla un grupo desde aqui sin ir a la pestaña de Grupos.
             var remotesTask = _hub.GetRemotesAsync();
             var groupsTask = _hub.GetGroupsAsync();
             await Task.WhenAll(remotesTask, groupsTask);
 
-            var items = new List<RemoteListItemVm>();
             // Familia del grupo: de un boton (kind 1) si todos sus miembros (mandos) son kind 1.
             var kindById = remotesTask.Result.ToDictionary(r => r.Id, r => r.Kind);
             bool GrupoPulso(GroupDto g)
@@ -39,15 +61,20 @@ public partial class RemotesPage : ContentPage
                 var ks = (g.Members ?? new()).Where(kindById.ContainsKey).Select(id => kindById[id]).ToList();
                 return ks.Count > 0 && ks.All(k => k == 1);
             }
-            items.AddRange(groupsTask.Result.Select(g => new RemoteListItemVm(g, GrupoPulso(g))));
-            items.AddRange(remotesTask.Result.Select(r => new RemoteListItemVm(r)));
 
-            // Si la lista es identica a la pintada (p.ej. al volver de Control), NO reasignes
-            // ItemsSource: reconstruirla tira el scroll arriba. Firma por tipo+id+nombre.
-            var sig = string.Join("|", items.Select(v => $"{(v.IsGroup ? "g" : "r")}{v.Id}:{v.Name}"));
+            var groups = groupsTask.Result.Select(g => new RemoteListItemVm(g, GrupoPulso(g))).ToList();
+            var mandos = remotesTask.Result.Select(r => new RemoteListItemVm(r)).ToList();
+
+            // Firma por modo + grupos + mandos. Si no cambio nada, no reasignes (no salta el scroll).
+            var sig = _appliedView + "#"
+                    + string.Join("|", groups.Select(v => $"g{v.Id}:{v.Name}")) + "#"
+                    + string.Join("|", mandos.Select(v => $"r{v.Id}:{v.Name}"));
             if (sig == _sig && List.ItemsSource != null) return;
             _sig = sig;
-            List.ItemsSource = items;
+
+            BindableLayout.SetItemsSource(GroupsFlex, groups);
+            GroupsHeader.IsVisible = groups.Count > 0;
+            List.ItemsSource = mandos;
         }
         catch (Exception ex)
         {
@@ -64,16 +91,21 @@ public partial class RemotesPage : ContentPage
     // FAB -> crear un mando nuevo (landing "Anadir mando").
     async void OnAdd(object? sender, EventArgs e) => await Shell.Current.GoToAsync("add");
 
+    // Tap en un MANDO (cuerpo del CollectionView).
     async void OnSelect(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is RemoteListItemVm vm)
         {
             if (sender is CollectionView cv) cv.SelectedItem = null;   // permite re-tocar el mismo
-            if (vm.IsGroup)
-                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto=0&grp=1");
-            else
-                await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
+            await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto={vm.Proto}");
         }
+    }
+
+    // Tap en un GRUPO (baldosa de la cabecera).
+    async void OnGroupTap(object? sender, TappedEventArgs e)
+    {
+        if ((sender as BindableObject)?.BindingContext is not RemoteListItemVm vm) return;
+        await Shell.Current.GoToAsync($"control?id={vm.Id}&name={Uri.EscapeDataString(vm.Name)}&kind={vm.Kind}&proto=0&grp=1");
     }
 
     async void OnMenu(object? sender, EventArgs e)
