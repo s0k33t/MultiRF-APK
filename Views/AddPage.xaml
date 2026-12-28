@@ -9,6 +9,9 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
 
+            <Button Text="Alta manual (crear mando nuevo)" Clicked="OnManual"
+                    BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" />
+
             <Label Text="Clonar un mando" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource AppText}" />
             <Label Text="Elige la marca y pulsa el mando dentro de la ventana. Para clonar pulsándolo sin elegir marca, usa Dispositivos › Detectados cerca."
                    FontSize="13" TextColor="{StaticResource AppMuted}" />
@@ -26,9 +29,6 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-
-            <Button Text="Alta manual (crear mando nuevo)" Clicked="OnManual"
-                    BackgroundColor="{StaticResource AppSecondary}" TextColor="{StaticResource AppText}" Margin="0,8,0,0" />
 
         </VerticalStackLayout>
     </ScrollView>
