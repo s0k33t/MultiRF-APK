@@ -36,8 +36,8 @@ public partial class App : Application
             _        => AppTheme.Unspecified,   // auto = sigue el sistema
         };
         SyncThemeDict();
-        if (rebuild && Windows.Count > 0)
-            Windows[0].Page = new AppShell();
+        if (rebuild)
+            Dispatcher.Dispatch(() => { if (Windows.Count > 0) Windows[0].Page = new AppShell(); });
     }
 
     bool EffectiveDark()
