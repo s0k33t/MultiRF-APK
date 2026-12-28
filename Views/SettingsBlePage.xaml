@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="MultiRfApp.Views.SettingsBlePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="{StaticResource AppPageBg}"
+    Title="Bluetooth">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <Label Text="Bluetooth (sensores en el hub)" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Con Home Assistant puedes APAGAR el Bluetooth del hub: los sensores vienen por MQTT y el hub libera mucha memoria (necesaria para el acceso remoto seguro / TLS). Sin Home Assistant, déjalo ENCENDIDO para que el hub lea los sensores BLE él mismo. Cambiarlo reinicia el hub."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" />
+            <HorizontalStackLayout Spacing="10">
+                <Switch x:Name="BleActivo" Toggled="OnToggleBle" />
+                <Label Text="Bluetooth activado" VerticalOptions="Center" TextColor="{StaticResource AppText}" />
+            </HorizontalStackLayout>
+            <Label x:Name="BleStatus" FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
