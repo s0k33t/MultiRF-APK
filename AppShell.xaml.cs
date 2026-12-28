@@ -33,6 +33,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("addmanual", typeof(AddManualPage));         // Añadir -> alta manual
         Routing.RegisterRoute("capture", typeof(CapturePage));             // Añadir -> clonar por marca
         Routing.RegisterRoute("browsemqtt", typeof(BrowseMqttPage));        // Dispositivos -> explorar sensores MQTT de HA
+        Routing.RegisterRoute("deviceicon", typeof(DeviceIconPage));        // Dispositivos ⋯ -> icono del sensor
     }
 
     async void OnMenuAdd(object? sender, EventArgs e) => await Open("add");
