@@ -28,6 +28,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("settime", typeof(SettingsTimePage));     // Ajustes -> Hora y ubicacion
         Routing.RegisterRoute("setble", typeof(SettingsBlePage));       // Ajustes -> Bluetooth
         Routing.RegisterRoute("setremote", typeof(SettingsRemotePage)); // Ajustes -> Acceso remoto
+        Routing.RegisterRoute("settema", typeof(SettingsThemePage));    // Ajustes -> Tema (claro/oscuro/auto)
         Routing.RegisterRoute("groupmembers", typeof(GroupMembersPage));   // Grupos -> editor de miembros
         Routing.RegisterRoute("addmanual", typeof(AddManualPage));         // Añadir -> alta manual
         Routing.RegisterRoute("capture", typeof(CapturePage));             // Añadir -> clonar por marca
