@@ -12,6 +12,7 @@ public partial class RemoteSettingsPage : ContentPage
 {
     readonly HubClient _hub;
     int _id;
+    bool _loading;
 
     public string RemoteIdStr { set { int.TryParse(value, out _id); } }
     public string RemoteName { set { Title = Uri.UnescapeDataString(value ?? "Ajustes del mando"); } }
@@ -34,8 +35,24 @@ public partial class RemoteSettingsPage : ContentPage
             EReps.Text = r.Reps.ToString();
             ETx.Text = r.Txpower.ToString();
             EFoff.Text = r.Foff.ToString();
+
+            _loading = true;
+            PIcon.ItemsSource = RemoteIcons.Options.Select(o => o.Label).ToList();
+            var curIcon = RemoteIcons.GetOverride(_id);
+            var iconIdx = Array.FindIndex(RemoteIcons.Options, o => o.Key == curIcon);
+            PIcon.SelectedIndex = iconIdx >= 0 ? iconIdx : 0;
+            _loading = false;
         }
         catch (Exception ex) { Head.Text = $"Sin conexión: {ex.Message}"; }
+    }
+
+    // Guarda el override de icono en local al instante (RemotesPage lo repinta al volver a Mandos).
+    void OnIconChanged(object? sender, EventArgs e)
+    {
+        if (_loading) return;
+        var i = PIcon.SelectedIndex;
+        if (i < 0 || i >= RemoteIcons.Options.Length) return;
+        RemoteIcons.SetOverride(_id, RemoteIcons.Options[i].Key);
     }
 
     async void OnSave(object? sender, EventArgs e)
