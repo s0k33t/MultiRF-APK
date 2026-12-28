@@ -319,9 +319,42 @@ public static class RemoteIcons
     // (clave de icono SVG base, etiqueta visible). El primero ("auto") es el valor por defecto.
     public static readonly (string Key, string Label)[] Options =
     {
-        ("auto",        "Automatico (por tipo)"),
-        ("ic_garaje",   "Garaje"),
-        ("ic_persiana", "Persiana"),
+        ("auto",                     "Automático (por tipo)"),
+        // Tipo de control
+        ("ic_persiana",              "Persiana"),
+        ("ic_garaje",                "Garaje"),
+        // Estancias interiores
+        ("ic_salon",                 "Salón"),
+        ("ic_comedor",               "Comedor"),
+        ("ic_cocina",                "Cocina"),
+        ("ic_bano",                  "Baño"),
+        ("ic_aseo",                  "Aseo"),
+        ("ic_ducha",                 "Ducha"),
+        ("ic_habitacion_individual", "Habitación individual"),
+        ("ic_habitacion_doble",      "Habitación doble"),
+        ("ic_habitacion_literas",    "Habitación literas"),
+        ("ic_habitacion_bebe",       "Habitación bebé"),
+        ("ic_despacho",              "Despacho"),
+        ("ic_vestidor",              "Vestidor"),
+        ("ic_entrada",               "Entrada"),
+        ("ic_pasillo",               "Pasillo"),
+        ("ic_escalera",              "Escalera"),
+        ("ic_casa",                  "Casa"),
+        // Servicio / almacén
+        ("ic_lavadero",              "Lavadero"),
+        ("ic_trastero",              "Trastero"),
+        ("ic_sotano",                "Sótano"),
+        ("ic_buhardilla",            "Buhardilla"),
+        ("ic_taller",                "Taller"),
+        ("ic_gimnasio",              "Gimnasio"),
+        ("ic_sala_juegos",           "Sala de juegos"),
+        // Exteriores
+        ("ic_jardin",                "Jardín"),
+        ("ic_terraza",               "Terraza"),
+        ("ic_balcon",                "Balcón"),
+        ("ic_patio",                 "Patio"),
+        ("ic_porche",                "Porche"),
+        ("ic_piscina",               "Piscina"),
     };
 
     static string PrefKey(int remoteId) => $"remote_icon_{remoteId}";
