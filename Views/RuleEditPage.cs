@@ -517,33 +517,6 @@ public class RuleEditPage : ContentPage
     }
 
     // ============================ catálogos de opciones ============================
-    List<(string lbl, int s, int r)> TrigSrcOpts()
-    {
-        var o = new List<(string, int, int)>();
-        foreach (var v in _vars) o.Add(($"Variable · {v.Name}", SRC_VAR, v.Id));
-        foreach (var s in _signals) o.Add(($"Sensor · {s.Label}", SRC_SIGNAL, s.RefKey));
-        foreach (var m in _remotes) o.Add(($"Mando · {m.Name}", SRC_REMOTE, m.Id));
-        o.Add(("⏰ Hora del día", SRC_CLOCK, 0));
-        o.Add(("☀ Amanecer / Atardecer", SRC_ASTRO, 0));
-        return o;
-    }
-    List<(string lbl, int s, int r)> CondSrcOpts()
-    {
-        var o = new List<(string, int, int)>();
-        foreach (var v in _vars) o.Add(($"Variable · {v.Name}", SRC_VAR, v.Id));
-        foreach (var s in _signals) o.Add(($"Sensor · {s.Label}", SRC_SIGNAL, s.RefKey));
-        o.Add(("⏰ Ventana horaria", SRC_CLOCK, 0));
-        return o;
-    }
-    List<(string lbl, int s, int r)> TgtOpts()
-    {
-        var o = new List<(string, int, int)>();
-        foreach (var m in _remotes) o.Add(($"Mando · {m.Name}", ACT_REMOTE, m.Id));
-        foreach (var g in _groups) o.Add(($"Grupo · {g.Name}", ACT_GROUP, g.Id));
-        foreach (var v in _vars) o.Add(($"Variable · {v.Name}", ACT_VAR, v.Id));
-        return o;
-    }
-
     int SrcTypeOf(int s, int r)
     {
         if (s == SRC_VAR) return _vars.FirstOrDefault(v => v.Id == r)?.Type ?? 0;
@@ -654,17 +627,6 @@ public class RuleEditPage : ContentPage
         for (int i = 0; i < items.Count; i++) if (items[i].val == cur) { idx = i; break; }
         p.SelectedIndex = idx;
         p.SelectedIndexChanged += (s, e) => { if (_building) return; if (p.SelectedIndex >= 0) onSel(items[p.SelectedIndex].val); };
-        return p;
-    }
-
-    Picker SrcPicker(List<(string lbl, int s, int r)> opts, int curS, int curR, Action<int, int> onSel)
-    {
-        var p = NewPicker();
-        foreach (var o in opts) p.Items.Add(o.lbl);
-        int idx = opts.FindIndex(o => o.s == curS && o.r == curR);
-        if (idx < 0) idx = 0;
-        p.SelectedIndex = idx;
-        p.SelectedIndexChanged += (s, e) => { if (_building) return; if (p.SelectedIndex >= 0) { var o = opts[p.SelectedIndex]; onSel(o.s, o.r); } };
         return p;
     }
 
