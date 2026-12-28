@@ -22,6 +22,19 @@
             <Label Text="Al cambiar el tema la pantalla se recarga para aplicar los colores."
                    FontSize="12" TextColor="{StaticResource AppMuted}" Margin="0,8,0,0" />
 
+            <BoxView HeightRequest="1" Color="{StaticResource AppCardBorder}" Margin="0,12" />
+
+            <Label Text="Vista de Mandos" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource AppText}" />
+            <Label Text="Cómo se listan los mandos en su pestaña." FontSize="13" TextColor="{StaticResource AppMuted}" />
+
+            <RadioButton x:Name="RbList" Content="Lista" GroupName="vista" CheckedChanged="OnPickView"
+                         TextColor="{StaticResource AppText}" />
+            <RadioButton x:Name="RbGrid" Content="Mosaico" GroupName="vista" CheckedChanged="OnPickView"
+                         TextColor="{StaticResource AppText}" />
+
+            <Label Text="Los grupos se muestran siempre en mosaico."
+                   FontSize="12" TextColor="{StaticResource AppMuted}" Margin="0,4,0,0" />
+
         </VerticalStackLayout>
     </ScrollView>
 
