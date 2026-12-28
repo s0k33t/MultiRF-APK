@@ -36,6 +36,7 @@
     <Color x:Key="AppText">#272530</Color>
     <Color x:Key="AppMuted">#686470</Color>
     <Color x:Key="AppAccent">#B94054</Color>
+    <Color x:Key="AppTabActive">#B94054</Color>
     <Color x:Key="AppTitle">#9D2D45</Color>
     <Color x:Key="AppSecondary">#F3DFE1</Color>
     <Color x:Key="AppDanger">#E02E2A</Color>
