@@ -1,18 +1,19 @@
+using System.ComponentModel;
 using System.Linq;
 using MultiRfApp.Models;
 using MultiRfApp.Services;
 
 namespace MultiRfApp.Views;
 
-/// <summary>Ajustes AVANZADOS por mando (contador rolling + enlace: repeticiones/potencia/offset).
-/// Pensado para el dueño; se ocultará en la versión recortada para clientes finales.</summary>
+/// <summary>Ajustes AVANZADOS por mando (icono de tarjeta + contador rolling + enlace:
+/// repeticiones/potencia/offset). Pensado para el dueño; se ocultará en la versión recortada.</summary>
 [QueryProperty(nameof(RemoteIdStr), "id")]
 [QueryProperty(nameof(RemoteName), "name")]
 public partial class RemoteSettingsPage : ContentPage
 {
     readonly HubClient _hub;
     int _id;
-    bool _loading;
+    List<IconOptionVm>? _options;
 
     public string RemoteIdStr { set { int.TryParse(value, out _id); } }
     public string RemoteName { set { Title = Uri.UnescapeDataString(value ?? "Ajustes del mando"); } }
@@ -36,23 +37,28 @@ public partial class RemoteSettingsPage : ContentPage
             ETx.Text = r.Txpower.ToString();
             EFoff.Text = r.Foff.ToString();
 
-            _loading = true;
-            PIcon.ItemsSource = RemoteIcons.Options.Select(o => o.Label).ToList();
-            var curIcon = RemoteIcons.GetOverride(_id);
-            var iconIdx = Array.FindIndex(RemoteIcons.Options, o => o.Key == curIcon);
-            PIcon.SelectedIndex = iconIdx >= 0 ? iconIdx : 0;
-            _loading = false;
+            // Cuadricula de iconos: cada opcion con su icono (variante de tema) y el actual marcado.
+            var cur = RemoteIcons.GetOverride(_id);
+            _options = RemoteIcons.Options.Select(o => new IconOptionVm
+            {
+                Key = o.Key,
+                Label = o.Label,
+                Icon = RemoteIcons.DisplayPng(o.Key, r.Kind),
+                IsSelected = o.Key == cur,
+            }).ToList();
+            BindableLayout.SetItemsSource(IconFlex, _options);
         }
         catch (Exception ex) { Head.Text = $"Sin conexión: {ex.Message}"; }
     }
 
-    // Guarda el override de icono en local al instante (RemotesPage lo repinta al volver a Mandos).
-    void OnIconChanged(object? sender, EventArgs e)
+    // Tap en una baldosa de icono: guarda el override al instante y mueve la marca de seleccionado.
+    void OnPickIcon(object? sender, TappedEventArgs e)
     {
-        if (_loading) return;
-        var i = PIcon.SelectedIndex;
-        if (i < 0 || i >= RemoteIcons.Options.Length) return;
-        RemoteIcons.SetOverride(_id, RemoteIcons.Options[i].Key);
+        var ctx = (sender as BindableObject)?.BindingContext
+               ?? ((sender as GestureRecognizer)?.Parent as BindableObject)?.BindingContext;
+        if (ctx is not IconOptionVm picked || _options is null) return;
+        RemoteIcons.SetOverride(_id, picked.Key);
+        foreach (var o in _options) o.IsSelected = (o == picked);
     }
 
     async void OnSave(object? sender, EventArgs e)
@@ -72,4 +78,22 @@ public partial class RemoteSettingsPage : ContentPage
         }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
+}
+
+/// <summary>Opcion del selector de icono (cuadricula). INotifyPropertyChanged para refrescar la
+/// marca de "seleccionado" al tocar otra sin reconstruir la lista.</summary>
+public class IconOptionVm : INotifyPropertyChanged
+{
+    public string Key { get; init; } = "";
+    public string Label { get; init; } = "";
+    public string Icon { get; init; } = "";
+
+    bool _selected;
+    public bool IsSelected
+    {
+        get => _selected;
+        set { if (_selected == value) return; _selected = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected))); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
