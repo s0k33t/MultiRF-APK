@@ -640,7 +640,7 @@ public class RuleVm : INotifyPropertyChanged
         if (Latched) s += " · ENCLAVADA";
         Subtitle = s;
 
-        IconSource = ProtoPalette.IsDark() ? "ic_automatizaciones_dark.png" : "ic_automatizaciones.png";
+        IconSource = "ic_automatizaciones_dark.png";   // trazo claro, siempre sobre el cuadro granate (AppAccent)
 
         // Disparador horario: SRC_CLOCK (2) guarda la hora en minutos en Thr; SRC_ASTRO (3) = amanecer/atardecer (A).
         var clock = d.Trig?.FirstOrDefault(t => t.S == 2);
