@@ -237,7 +237,7 @@ public static class ProtoNames
     // Etiquetas de CARA AL CLIENTE (no el nombre interno del chip/proto). Índice == proto 0..12.
     // El cliente no sabe que su mando lleva un HCS101/MIK/Gol4 dentro; ve la marca/modelo.
     static readonly string[] N =
-        { "Somfy RTS", "Nice FloR-S", "Enjoy", "Ditec ZEN·C", "V2 Phoenix", "Came", "AOK", "Cherubini", "BFT", "Somfy io", "Ditec ZEN", "Otello", "MIK" };
+        { "Somfy RTS", "Nice FloR-S", "Enjoy", "Ditec ZEN·C", "V2 Phoenix", "Came", "AOK", "Cherubini", "BFT", "Somfy io", "Ditec ZEN", "Otello", "MIK", "Dooya DC", "Eurotronic KIK" };
     public static string Of(int p) => (p >= 0 && p < N.Length) ? N[p] : $"proto{p}";
     /// <summary>Etiqueta de cara al cliente: KeeLoq (proto 15) -> marca por variante; el resto -> nombre de proto.</summary>
     public static string Label(int proto, int variant) =>
@@ -248,7 +248,7 @@ public static class ProtoNames
     public static IReadOnlyList<string> All => N;
 
     // Protos con tratamiento especial en el alta (indices del enum).
-    public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8, KEELOQ = 15;
+    public const int DITEC = 3, V2 = 4, CAME = 5, AOK = 6, BFT = 8, DD = 14, KEELOQ = 15;
 }
 
 /// <summary>Color de badge por protocolo. Estilo "soft": texto de color saturado sobre
@@ -271,6 +271,8 @@ public static class ProtoPalette
         "#CA8A04", // 10 Gol4
         "#DB2777", // 11 HCS101
         "#475569", // 12 MIK
+        "#0E7490", // 13 DC
+        "#9F1239", // 14 DD (Eurotronic KIK)
     };
 
     /// <summary>Tono base solido de un protocolo; KeeLoq (15) tiene color propio.</summary>
@@ -416,6 +418,7 @@ public static class RemoteTypes
         10 => new (int, string)[] { (1, "1 botón (pulso · una puerta)") },                          // Gol4
         11 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón") },         // HCS101
         12 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // MIK
+        14 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // DD (Eurotronic KIK)
         15 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón (pulso · garaje)") }, // KeeLoq generico
         _  => new (int, string)[] { (0, "Genérico") },
     };
@@ -444,6 +447,7 @@ public static class BrandCatalog
         new("Enjoy Motors","",                                   2),
         new("Eurotronic", "Otello / EOS",                        11),
         new("Eurotronic", "MIK",                                 12),
+        new("Eurotronic", "KIK (Dooya / DD bidireccional)",      14),
         new("Nice",       "FloR-S (Era, Plano, ON…)",            1),
         new("Somfy",      "RTS",                                 0),
         new("Somfy",      "io (868)",                            9),
