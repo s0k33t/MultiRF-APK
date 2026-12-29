@@ -173,6 +173,7 @@ public static class CloneBrands
         new(7,  "cherubini", "Cherubini",                  "Rolling"),
         new(8,  "bft",       "BFT Mitto",                  "PROG + botón · 2 pasos"),
         new(9,  "io",        "Somfy io (868)",             "PROG 868 · 2 pasos"),
+        new(14, "dd",        "Eurotronic KIK (Dooya / DD)","Rolling · FSK"),
     };
 }
 
