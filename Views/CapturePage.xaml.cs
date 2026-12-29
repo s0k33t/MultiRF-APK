@@ -41,6 +41,7 @@ public partial class CapturePage : ContentPage
     {
         if (_proto == 9) await RunIo();
         else if (_proto == 8) await RunBft();
+        else if (_proto == 14) await RunDd();
         else await RunClone();
     }
 
@@ -82,6 +83,25 @@ public partial class CapturePage : ContentPage
             var r = await _hub.BftCloneAsync(20);
             if (r is { Ok: true }) { _res = r; SetForm($"BFT capturado: #{r.Serial} · contador {r.Rolling}", false, 1); }
             else SetFail(r?.Err ?? "Sin captura. Pulsa PROG y luego un botón normal.");
+        }
+        catch (Exception ex) { SetFail("Error: " + ex.Message); }
+    }
+
+    async Task RunDd()
+    {
+        SetBusy("DD: acerca el mando Eurotronic/Dooya al hub y pulsa un botón…");
+        try
+        {
+            var r = await _hub.DdCloneAsync(15);
+            if (r is { Ok: true })
+            {
+                _res = r;
+                var kinds = RemoteTypes.KindsFor(r.Proto);
+                _kindVals = kinds.Select(k => k.K).ToList();
+                KindPicker.ItemsSource = kinds.Select(k => k.Name).ToList();
+                SetForm($"DD capturado: #{r.Serial} · variante {r.Variant} · seq {r.Rolling}", true, r.Kind);
+            }
+            else SetFail(r?.Err ?? "Sin captura. Pulsa un botón del mando DD dentro de la ventana.");
         }
         catch (Exception ex) { SetFail("Error: " + ex.Message); }
     }
@@ -137,7 +157,8 @@ public partial class CapturePage : ContentPage
                 long? rolling = (r.Proto == ProtoNames.DITEC || r.Proto == ProtoNames.CAME || r.Proto == ProtoNames.AOK)
                     ? (long?)null : r.Rolling;
                 int? btn = r.Proto == ProtoNames.V2 ? r.Button : (int?)null;
-                await _hub.AddRemoteAsync(name, r.Proto, kind, r.Serial ?? "", rolling, btn, r.Variant, null);
+                string? seed = r.Proto == ProtoNames.DD ? r.Seed : null;   // DD: canal (one-hot) capturado
+                await _hub.AddRemoteAsync(name, r.Proto, kind, r.Serial ?? "", rolling, btn, r.Variant, seed);
             }
             else return;
             await Shell.Current.GoToAsync("//mandos");
