@@ -375,7 +375,8 @@ public class RuleEditPage : ContentPage
 
     View DayChips()
     {
-        var row = new HorizontalStackLayout { Spacing = 6, Margin = new Thickness(0, 4, 0, 0) };
+        var grid = new Grid { ColumnSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
+        for (int c = 0; c < 7; c++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         string[] lbl = { "L", "M", "X", "J", "V", "S", "D" };
         for (int i = 0; i < 7; i++)
         {
@@ -384,17 +385,17 @@ public class RuleEditPage : ContentPage
             var b = new Button
             {
                 Text = lbl[i],
-                WidthRequest = 42,
                 HeightRequest = 42,
                 CornerRadius = 9,
                 Padding = 0,
+                HorizontalOptions = LayoutOptions.Fill,
                 BackgroundColor = on ? Blue : RowBg,
                 TextColor = on ? Colors.White : Muted,
             };
             b.Clicked += (s, e) => { if (_building) return; _d.Days ^= (1 << bit); Build(); };
-            row.Add(b);
+            grid.Add(b, i, 0);
         }
-        return row;
+        return grid;
     }
 
     // ============================ add defaults ============================
