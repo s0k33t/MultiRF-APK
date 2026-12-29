@@ -34,6 +34,16 @@
                 <Entry x:Name="SeedEntry" Placeholder="auto" Keyboard="Text" MaxLength="8" />
             </VerticalStackLayout>
 
+            <VerticalStackLayout x:Name="DdVariantRow" IsVisible="False" Spacing="6">
+                <Label Text="Variante OEM (DD)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                <Picker x:Name="DdVariantPicker" Title="Variante" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout x:Name="DdChannelRow" IsVisible="False" Spacing="6">
+                <Label Text="Canal (DD)" FontSize="13" TextColor="{StaticResource AppMuted}" />
+                <Picker x:Name="DdChannelPicker" Title="Canal" />
+            </VerticalStackLayout>
+
             <Button Text="Guardar" Clicked="OnSave" BackgroundColor="{StaticResource AppAccent}" TextColor="White" Margin="0,8,0,0" />
 
         </VerticalStackLayout>
