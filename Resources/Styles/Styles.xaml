@@ -326,10 +326,10 @@
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Black}}" />
     </Style>
 
-    <Style TargetType="Switch">
-        <Setter Property="OnColor" Value="{DynamicResource AppAccent}" />
-        <Setter Property="ThumbColor" Value="{StaticResource White}" />
-    </Style>
+    <!-- Switch: el color (pista granate on / gris off + bola blanca on / gris off) lo fija el
+         mapper de Android en MauiProgram, para controlar los estados. NO poner OnColor/ThumbColor
+         aquí: MAUI los reaplica tras el mapper y volvería la bola blanca también en off. -->
+    <Style TargetType="Switch" />
 
     <Style TargetType="TimePicker">
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}" />
