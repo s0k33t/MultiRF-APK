@@ -59,15 +59,16 @@ public static class MauiProgram
 			var track = new Android.Content.Res.ColorStateList(states, new int[]
 			{
 				Microsoft.Maui.Graphics.Color.FromArgb("#B94054").ToInt(),
-				Microsoft.Maui.Graphics.Color.FromArgb(dark ? "#5A5C6A" : "#C9C1BD").ToInt(),
+				Microsoft.Maui.Graphics.Color.FromArgb(dark ? "#4A4C59" : "#D7D0CC").ToInt(),
 			});
+			// Bola: blanca al activar; gris (atenuada) al desactivar, para que se vea sobre el fondo casi blanco.
 			var thumb = new Android.Content.Res.ColorStateList(states, new int[]
 			{
 				Microsoft.Maui.Graphics.Colors.White.ToInt(),
-				Microsoft.Maui.Graphics.Colors.White.ToInt(),
+				Microsoft.Maui.Graphics.Color.FromArgb(dark ? "#B9B7C2" : "#686470").ToInt(),
 			});
-			if (handler.PlatformView is Android.Widget.Switch s) { s.TrackTintList = track; s.ThumbTintList = thumb; }
-			else if (handler.PlatformView is AndroidX.AppCompat.Widget.SwitchCompat sc) { sc.TrackTintList = track; sc.ThumbTintList = thumb; }
+			handler.PlatformView.TrackTintList = track;
+			handler.PlatformView.ThumbTintList = thumb;
 		});
 #endif
 
