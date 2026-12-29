@@ -345,6 +345,9 @@ public class HubClient
     public async Task<CloneResult?> BftCloneAsync(int t, CancellationToken ct = default)
         => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/bftclone?t={t}", J, ct);
 
+    public async Task<CloneResult?> DdCloneAsync(int t, CancellationToken ct = default)
+        => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/ddclone?t={t}", J, ct);
+
     public async Task<CloneResult?> IoCloneAsync(int t, CancellationToken ct = default)
         => await _cap.GetFromJsonAsync<CloneResult>($"{Base}/ioclone?t={t}", J, ct);
 
