@@ -368,6 +368,10 @@ public partial class ControlPage : ContentPage
                 AddProgBtn(box, "Programar", "prog", rep: 10);
                 hint = "Pon el cuadro en aprendizaje y pulsa Programar.";
                 break;
+            case 14:  // DD (Eurotronic KIK): P2 = emparejar/programar en el motor
+                AddProgBtn(box, "P2", "prog", timed: true);
+                hint = "P2: empareja este mando en el motor (= botón P2 del mando real). Pon el motor en aprendizaje antes; mantén con el slider si el motor lo pide.";
+                break;
             case 9:  // Somfy io (868): emparejado 1W. Va por /api/remotes/tx -> io_prog_saved_api.
                 if (_kind == 1)  // Keygo (garaje/cancela): una sola secuencia
                 {
