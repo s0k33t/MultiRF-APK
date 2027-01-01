@@ -94,6 +94,11 @@
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
 
+                <!-- Hueco final: el FAB (58 + 20 de margen) tapaba el ⋯ de la última card -->
+                <CollectionView.Footer>
+                    <BoxView HeightRequest="80" Color="Transparent" />
+                </CollectionView.Footer>
+
             </CollectionView>
         </RefreshView>
 
