@@ -53,6 +53,9 @@ public partial class ControlPage : ContentPage
         if (_isGroup) { Status.Text = ""; BuildPad(); return; }  // grupo: sin cover; up/stop/down por /api/groups/tx
         await ResolveCover();  // primero el cover -> uid + caps
         BuildPad();            // el pad usa kind/proto (layout) y caps (comando)
+        // DD con motor asociado: la posición real se lee al ABRIR. Al mover con botones o
+        // slider el hub asume a dónde va (se la damos nosotros), así que no hace falta más.
+        if (_proto == 14 && _canReadPos) await ReadPos();
     }
 
     protected override void OnDisappearing()
