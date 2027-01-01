@@ -145,6 +145,23 @@ public class HubClient
         return JsonSerializer.Deserialize<IoDescubrirDto>(body, J);
     }
 
+    // ---- DD (Eurotronic KIK): motor asociado al mando (posición, calibrar) ----
+    /// <summary>GET /api/dd/act?id= -> motor DD asociado + última lectura (sin emitir).</summary>
+    public async Task<DdActDto?> DdActAsync(int remoteId, CancellationToken ct = default)
+    {
+        using var resp = await _http.GetAsync($"{Base}/api/dd/act?id={remoteId}", ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<DdActDto>(body, J);
+    }
+
+    /// <summary>POST /api/dd/sincronizar?id= -> último P2 (motor ya en programación). Bloquea hasta ~7 s (cliente _cap).</summary>
+    public async Task<DdSyncDto?> DdSincronizarAsync(int remoteId, CancellationToken ct = default)
+    {
+        using var resp = await _cap.PostAsync($"{Base}/api/dd/sincronizar?id={remoteId}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<DdSyncDto>(body, J);
+    }
+
     // ---- Dispositivos (sensores de entrada) ----
     public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
