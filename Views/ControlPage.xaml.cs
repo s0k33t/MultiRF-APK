@@ -368,9 +368,10 @@ public partial class ControlPage : ContentPage
                 AddProgBtn(box, "Programar", "prog", rep: 10);
                 hint = "Pon el cuadro en aprendizaje y pulsa Programar.";
                 break;
-            case 14:  // DD (Eurotronic KIK): P2 = emparejar/programar en el motor
-                AddProgBtn(box, "PROG", "prog");
-                hint = "PROG: empareja este mando en el motor (es el botón P2 del mando real). Pon el motor en aprendizaje y pulsa PROG. Cada pulsación emite un P2; repítela si el motor pide más de uno.";
+            case 14:  // DD (Eurotronic KIK): Sincronizar (motor bidireccional) + P2 suelto
+                AddDdSync(box);
+                AddProgBtn(box, "PROG (P2)", "prog");
+                hint = "PROG emite un P2 de este mando, como el botón del mando real.";
                 break;
             case 9:  // Somfy io (868): emparejado 1W. Va por /api/remotes/tx -> io_prog_saved_api.
                 if (_kind == 1)  // Keygo (garaje/cancela): una sola secuencia
@@ -609,6 +610,67 @@ public partial class ControlPage : ContentPage
         }
         catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
         finally { setLoading(false); }
+    }
+
+    // ───── DD (Eurotronic KIK): Sincronizar = asociar el motor al hub (posición, calibrar). ─────
+    // El motor se pone en programación con P2 + P2 desde un mando YA emparejado y el hub manda el
+    // último P2: el motor contesta con su ID y el hub lo guarda (ddact). Las instrucciones van ANTES
+    // del botón y no hay diálogo después: la ventana del motor se cierra pronto (el hub reintenta
+    // ~5 s para no depender del instante exacto).
+    void AddDdSync(Layout parent)
+    {
+        var steps = new Label
+        {
+            Text = "1. Pulsa P2 dos veces en un mando ya emparejado (el motor se mueve cada vez).\n" +
+                   "2. Enseguida, pulsa Sincronizar.",
+            FontSize = 13, TextColor = Res("AppText", "#1F2430"), Margin = new Thickness(0, 0, 0, 4)
+        };
+        var status = new Label { Text = "…", FontSize = 12, TextColor = Res("AppMuted", "#686470"), Margin = new Thickness(0, 0, 0, 8) };
+        var sync = new Button
+        {
+            Text = "Sincronizar (asociar motor)", HeightRequest = 52, FontSize = 15,
+            CornerRadius = 12, TextColor = Colors.White, BackgroundColor = Res("AppAccent", "#B94054"),
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        sync.Clicked += async (_, _) =>
+        {
+            sync.IsEnabled = false;
+            status.Text = "Sincronizando…";
+            try
+            {
+                var r = await _hub.DdSincronizarAsync(_remoteId);
+                if (r is null)  status.Text = "Sin respuesta del hub.";
+                else if (!r.Ok) status.Text = string.IsNullOrEmpty(r.Err) ? "No se pudo sincronizar." : $"No se pudo: {r.Err}.";
+                else
+                {
+                    status.Text = $"Motor asociado: {r.Motor}"
+                        + (r.Leido ? $" · {r.Posicion}% cerrada" + (r.Calibrado ? "" : " · necesita calibrar límites") : "");
+                    if (r.Leido) { _pos = r.Posicion; if (_posSlider != null) _posSlider.Value = 100 - r.Posicion; }
+                }
+            }
+            catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
+            finally { sync.IsEnabled = true; }
+        };
+
+        parent.Children.Add(steps);
+        parent.Children.Add(sync);
+        parent.Children.Add(status);
+        _ = RefreshDdAct(status);
+    }
+
+    async Task RefreshDdAct(Label status)
+    {
+        try
+        {
+            var a = await _hub.DdActAsync(_remoteId);
+            if (a is null || !a.Ok) { status.Text = a?.Err ?? ""; return; }
+            status.Text = a.Tiene
+                ? $"Motor asociado: {a.Motor}"
+                    + (a.Leido ? $" · última {a.Posicion}% cerrada" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "")
+                               + (a.Calibrado ? "" : " · necesita calibrar límites") : "")
+                : "Sin motor asociado: sincroniza para poder leer la posición y calibrar.";
+        }
+        catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
     }
 
     // ───── Helpers visuales RFNexus ─────
