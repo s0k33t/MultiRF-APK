@@ -94,9 +94,10 @@
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
 
-                <!-- Hueco final: el FAB (58 + 20 de margen) tapaba el ⋯ de la última card -->
+                <!-- Hueco final: el FAB (58 + 20 de margen) tapaba el ⋯ de la última card.
+                     ContentView y no BoxView: Styles.xaml pinta TODOS los BoxView de Gray950. -->
                 <CollectionView.Footer>
-                    <BoxView HeightRequest="80" Color="Transparent" />
+                    <ContentView HeightRequest="80" />
                 </CollectionView.Footer>
 
             </CollectionView>
