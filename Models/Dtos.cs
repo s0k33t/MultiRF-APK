@@ -67,6 +67,27 @@ public record IoDescubrirDto(
     [property: JsonPropertyName("aviso")] string? Aviso,
     [property: JsonPropertyName("err")] string? Err);
 
+/// <summary>GET /api/dd/act?id= -> motor DD (Eurotronic KIK) asociado al mando + última lectura.</summary>
+public record DdActDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("tiene")] bool Tiene,
+    [property: JsonPropertyName("motor")] string? Motor,
+    [property: JsonPropertyName("leido")] bool Leido,
+    [property: JsonPropertyName("posicion")] int Posicion,
+    [property: JsonPropertyName("flags")] string? Flags,
+    [property: JsonPropertyName("calibrado")] bool Calibrado,
+    [property: JsonPropertyName("hace_s")] long HaceS,
+    [property: JsonPropertyName("err")] string? Err);
+
+/// <summary>POST /api/dd/sincronizar?id= -> último P2 al motor en programación: guarda su ID.</summary>
+public record DdSyncDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("motor")] string? Motor,
+    [property: JsonPropertyName("leido")] bool Leido,
+    [property: JsonPropertyName("posicion")] int Posicion,
+    [property: JsonPropertyName("calibrado")] bool Calibrado,
+    [property: JsonPropertyName("err")] string? Err);
+
 /// <summary>GET /api/devices -> sensores GUARDADOS (con lectura en vivo adjunta si la hay).</summary>
 public record DeviceDto(
     int Id,
