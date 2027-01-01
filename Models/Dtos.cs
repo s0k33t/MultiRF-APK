@@ -441,7 +441,7 @@ public static class RemoteTypes
         10 => new (int, string)[] { (1, "1 botón (pulso · una puerta)") },                          // Gol4
         11 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón") },         // HCS101
         12 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // MIK
-        14 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)") },                         // DD (Eurotronic KIK)
+        14 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (2, "Posición (slider)") }, // DD (Eurotronic KIK): posición tras Sincronizar
         15 => new (int, string)[] { (0, "3 botones (subir/parar/bajar)"), (1, "1 botón (pulso · garaje)") }, // KeeLoq generico
         _  => new (int, string)[] { (0, "Genérico") },
     };
