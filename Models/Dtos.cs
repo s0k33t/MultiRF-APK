@@ -419,8 +419,9 @@ public static class Kinds
 }
 
 /// <summary>Kinds válidos por protocolo (= tabla TYPES de la web). No todo kind vale para
-/// todo proto: posición/orientación (2/3/4) solo io; Ditec/Gol4/V2/BFT solo 1 botón; los
-/// OOK de movimiento, genérico (+1 botón donde aplica). Usado por el alta manual.</summary>
+/// todo proto: posición/orientación (2/3/4) solo io, y posición (2) también DD (motor
+/// bidireccional, tras Sincronizar); Ditec/Gol4/V2/BFT solo 1 botón; los OOK de movimiento,
+/// genérico (+1 botón donde aplica). Usado por el alta manual.</summary>
 public static class RemoteTypes
 {
     public static (int K, string Name)[] KindsFor(int proto) => proto switch
