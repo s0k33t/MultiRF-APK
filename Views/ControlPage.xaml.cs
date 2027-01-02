@@ -32,6 +32,7 @@ public partial class ControlPage : ContentPage
     int _secs;   // item 1: tiempo de pulsación (0-10 s) que el hub aplica a abrir/cerrar/parar (installer; oculto para cliente)
     string _serialHex = "";   // io: serial hex del mando (los /api/io/* van por serial, no por id)
     bool _advShown;   // "Opciones avanzadas": etiqueta una sola vez
+    Label? _ddStatus;   // DD: línea de estado del motor (Sincronizar); se repinta tras cada lectura
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -305,6 +306,7 @@ public partial class ControlPage : ContentPage
             if (_posSlider != null && r.Pos >= 0) _posSlider.Value = 100 - r.Pos;
             if (_tiltSlider != null && r.Tilt >= 0) _tiltSlider.Value = 100 - r.Tilt;
             Status.Text = "";   // el valor queda reflejado en los sliders
+            if (_proto == 14 && _ddStatus != null) await RefreshDdAct(_ddStatus);   // flags recién leídos
         }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
     }
@@ -659,6 +661,7 @@ public partial class ControlPage : ContentPage
         parent.Children.Add(steps);
         parent.Children.Add(sync);
         parent.Children.Add(status);
+        _ddStatus = status;
         _ = RefreshDdAct(status);
     }
 
