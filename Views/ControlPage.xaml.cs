@@ -33,6 +33,7 @@ public partial class ControlPage : ContentPage
     string _serialHex = "";   // io: serial hex del mando (los /api/io/* van por serial, no por id)
     bool _advShown;   // "Opciones avanzadas": etiqueta una sola vez
     Label? _ddStatus;   // DD: línea de estado del motor (Sincronizar); se repinta tras cada lectura
+    Label? _posLabel;   // kind 0 con posición (pos_leer): posición en grande encima de Subir
 
     public string RemoteIdStr { set { int.TryParse(value, out _remoteId); } }
     public string KindStr { set { int.TryParse(value, out _kind); } }
@@ -73,6 +74,7 @@ public partial class ControlPage : ContentPage
         Dispatcher.Dispatch(() =>
         {
             _pos = pos; _tilt = tilt;
+            PaintPosLabel();
             if (_posSlider  != null && pos  >= 0) _posSlider.Value  = 100 - pos;    // slider en % abierta
             if (_tiltSlider != null && tilt >= 0) _tiltSlider.Value = 100 - tilt;
         });
@@ -114,6 +116,7 @@ public partial class ControlPage : ContentPage
     {
         Pad.Children.Clear();
         _advShown = false;
+        _posLabel = null;
 
         // Cabecera + control en la MISMA tarjeta (separados por una línea fina).
         var card = new VerticalStackLayout { Spacing = 12 };
@@ -139,6 +142,16 @@ public partial class ControlPage : ContentPage
         else
         {
             var box = new VerticalStackLayout { Spacing = 10 };
+            if (_canReadPos)   // motor con posición: a la vista, sin abrir Programación
+            {
+                _posLabel = new Label
+                {
+                    FontSize = 28, FontAttributes = FontAttributes.Bold, TextColor = Res("AppAccent", "#B94054"),
+                    HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 2, 0, 2)
+                };
+                box.Children.Add(_posLabel);
+                PaintPosLabel();
+            }
             box.Children.Add(MakeButton("Subir", BtnRole.Soft, "abrir", "ic_chevron_up"));
             box.Children.Add(MakeButton("■  Parar", BtnRole.Stop, "parar"));
             box.Children.Add(MakeButton("Bajar", BtnRole.Soft, "cerrar", "ic_chevron_down"));
@@ -303,6 +316,7 @@ public partial class ControlPage : ContentPage
             if (r is null) { Status.Text = "Sin respuesta del hub."; return; }
             if (!r.Ok) { Status.Text = $"No se pudo leer: {r.Msg}"; return; }
             _pos = r.Pos; _tilt = r.Tilt;
+            PaintPosLabel();
             if (_posSlider != null && r.Pos >= 0) _posSlider.Value = 100 - r.Pos;
             if (_tiltSlider != null && r.Tilt >= 0) _tiltSlider.Value = 100 - r.Tilt;
             Status.Text = "";   // el valor queda reflejado en los sliders
@@ -873,8 +887,31 @@ public partial class ControlPage : ContentPage
             bool timed = _secs > 0 && (cmd == "abrir" || cmd == "cerrar" || cmd == "parar");
             Status.Text = timed ? await _hub.CoverCmdAsync(_coverUid, cmd, _secs)
                                 : await _hub.CoverCmdAsync(_coverUid, cmd);
+            // La orden va encolada: se vuelve a mirar el estado del cover (sin radio) cuando el hub
+            // ya la ha emitido. Tras un stop, más tarde: el hub lee la posición real al motor.
+            if (_posLabel != null) _ = RefreshPosAfter(cmd == "parar" ? 2500 : 800);
         }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+    }
+
+    void PaintPosLabel()
+    {
+        if (_posLabel == null) return;
+        _posLabel.Text = _pos >= 0 ? $"{100 - _pos}% abierta" : "Posición desconocida";
+    }
+
+    async Task RefreshPosAfter(int ms)
+    {
+        try
+        {
+            await Task.Delay(ms);
+            var covers = await _hub.GetCoversAsync();
+            var c = covers?.Covers?.FirstOrDefault(x => x.Id == _remoteId);
+            if (c is null || c.Pos < 0) return;
+            _pos = c.Pos;
+            PaintPosLabel();
+        }
+        catch { }   // es solo un refresco de la etiqueta; el push F3 la corrige igual
     }
 
     async Task Send(string cmd, int valor)
