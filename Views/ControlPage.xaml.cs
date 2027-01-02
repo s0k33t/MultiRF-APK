@@ -607,7 +607,7 @@ public partial class ControlPage : ContentPage
                 leerSwitch.IsToggled = a.Leer;
                 status.Text = a.Tiene
                     ? $"Persiana asociada: {a.Dst}"
-                        + (a.Leido ? $" · última {a.Posicion}% cerrada" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "") : "")
+                        + (a.Leido && a.Posicion >= 0 ? $" · última {100 - a.Posicion}% abierta" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "") : "")
                     : "Sin persiana asociada. Pulsa Sincronizar para buscarla.";
             }
         }
@@ -647,7 +647,7 @@ public partial class ControlPage : ContentPage
                 else
                 {
                     status.Text = $"Motor asociado: {r.Motor}"
-                        + (r.Leido ? $" · {r.Posicion}% cerrada" + (r.Calibrado ? "" : " · necesita calibrar límites") : "");
+                        + (r.Leido ? $" · {100 - r.Posicion}% abierta" + (r.Calibrado ? "" : " · necesita calibrar límites") : "");
                     if (r.Leido) { _pos = r.Posicion; if (_posSlider != null) _posSlider.Value = 100 - r.Posicion; }
                 }
             }
@@ -669,7 +669,7 @@ public partial class ControlPage : ContentPage
             if (a is null || !a.Ok) { status.Text = a?.Err ?? ""; return; }
             status.Text = a.Tiene
                 ? $"Motor asociado: {a.Motor}"
-                    + (a.Leido ? $" · última {a.Posicion}% cerrada" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "")
+                    + (a.Leido ? $" · última {100 - a.Posicion}% abierta" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "")
                                + (a.Calibrado ? "" : " · necesita calibrar límites") : "")
                 : "Sin motor asociado: sincroniza para poder leer la posición y calibrar.";
         }
