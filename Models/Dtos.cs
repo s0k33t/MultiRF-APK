@@ -79,16 +79,10 @@ public record DdActDto(
     [property: JsonPropertyName("hace_s")] long HaceS,
     [property: JsonPropertyName("err")] string? Err);
 
-/// <summary>POST/GET /api/dd/calibrar?id= -> arranque y progreso de la calibración de límites.
-/// fase: midiendo | guardando | calibrado | error | ninguna.</summary>
+/// <summary>POST /api/dd/calibrar?id= -> orden de calibrar límites; calibrando=true si el motor la confirmó.</summary>
 public record DdCalDto(
     [property: JsonPropertyName("ok")] bool Ok,
-    [property: JsonPropertyName("activo")] bool Activo,
-    [property: JsonPropertyName("fase")] string? Fase,
-    [property: JsonPropertyName("flags")] string? Flags,
-    [property: JsonPropertyName("avisos")] int Avisos,
-    [property: JsonPropertyName("t_s")] int TS,
-    [property: JsonPropertyName("recorrido_ds")] int RecorridoDs,
+    [property: JsonPropertyName("calibrando")] bool Calibrando,
     [property: JsonPropertyName("err")] string? Err);
 
 /// <summary>POST /api/dd/sincronizar?id= -> último P2 al motor en programación: guarda su ID.</summary>
