@@ -650,7 +650,7 @@ public partial class ControlPage : ContentPage
                 else
                 {
                     status.Text = $"Motor asociado: {r.Motor}"
-                        + (r.Leido ? $" · {100 - r.Posicion}% abierta" + (r.Calibrado ? "" : " · necesita calibrar límites") : "");
+                        + (r.Leido ? $" · {100 - r.Posicion}% abierta" + (r.Calibrado ? " · calibrado" : " · necesita calibrar límites") : "");
                     if (r.Leido) { _pos = r.Posicion; if (_posSlider != null) _posSlider.Value = 100 - r.Posicion; }
                 }
             }
@@ -707,7 +707,7 @@ public partial class ControlPage : ContentPage
             status.Text = a.Tiene
                 ? $"Motor asociado: {a.Motor}"
                     + (a.Leido ? $" · última {100 - a.Posicion}% abierta" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "")
-                               + (a.Calibrado ? "" : " · necesita calibrar límites") : "")
+                               + (a.Calibrado ? " · calibrado" : " · necesita calibrar límites") : "")
                 : "Sin motor asociado: sincroniza para poder leer la posición y calibrar.";
         }
         catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
