@@ -628,25 +628,25 @@ public partial class ControlPage : ContentPage
         var steps = new Label
         {
             Text = "1. Pulsa P2 dos veces en un mando ya emparejado (el motor se mueve cada vez).\n" +
-                   "2. Enseguida, pulsa Sincronizar.",
+                   "2. Enseguida, pulsa Asociar BiDi y espera (unos 10 s: el motor se moverá varias veces).",
             FontSize = 13, TextColor = Res("AppText", "#1F2430"), Margin = new Thickness(0, 0, 0, 4)
         };
         var status = new Label { Text = "…", FontSize = 12, TextColor = Res("AppMuted", "#686470"), Margin = new Thickness(0, 0, 0, 8) };
         var sync = new Button
         {
-            Text = "Sincronizar (asociar motor)", HeightRequest = 52, FontSize = 15,
+            Text = "Asociar BiDi", HeightRequest = 52, FontSize = 15,
             CornerRadius = 12, TextColor = Colors.White, BackgroundColor = Res("AppAccent", "#B94054"),
             Margin = new Thickness(0, 0, 0, 6)
         };
         sync.Clicked += async (_, _) =>
         {
             sync.IsEnabled = false;
-            status.Text = "Sincronizando…";
+            status.Text = "Asociando…";
             try
             {
                 var r = await _hub.DdSincronizarAsync(_remoteId);
                 if (r is null)  status.Text = "Sin respuesta del hub.";
-                else if (!r.Ok) status.Text = string.IsNullOrEmpty(r.Err) ? "No se pudo sincronizar." : $"No se pudo: {r.Err}.";
+                else if (!r.Ok) status.Text = string.IsNullOrEmpty(r.Err) ? "No se pudo asociar." : $"No se pudo: {r.Err}.";
                 else
                 {
                     status.Text = $"Motor asociado: {r.Motor}"
@@ -708,7 +708,7 @@ public partial class ControlPage : ContentPage
                 ? $"Motor asociado: {a.Motor}"
                     + (a.Leido ? $" · última {100 - a.Posicion}% abierta" + (a.HaceS >= 0 ? $" (hace {a.HaceS}s)" : "")
                                + (a.Calibrado ? " · calibrado" : " · necesita calibrar límites") : "")
-                : "Sin motor asociado: sincroniza para poder leer la posición y calibrar.";
+                : "Sin motor asociado: pulsa Asociar BiDi para poder leer la posición y calibrar.";
         }
         catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
     }
