@@ -377,7 +377,8 @@ public partial class ControlPage : ContentPage
                 AddDdSync(box);
                 AddDdCal(box);
                 AddProgBtn(box, "PROG (P2)", "prog");
-                hint = "PROG emite un P2 de este mando, como el botón del mando real.";
+                foreach (var m in DdMacros) AddDdMacroBtn(box, m);
+                hint = "PROG emite un P2 de este mando, como el botón del mando real. Las macros necesitan el mando asociado (Asociar BiDi): el motor confirma cada paso con un meneo.";
                 break;
             case 9:  // Somfy io (868): emparejado 1W. Va por /api/remotes/tx -> io_prog_saved_api.
                 if (_kind == 1)  // Keygo (garaje/cancela): una sola secuencia
@@ -489,6 +490,58 @@ public partial class ControlPage : ContentPage
             Status.Text = $"OK: {m.Label}";
         }
         catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+    }
+
+    // ───── DD (Eurotronic KIK): macros del manual. Cada paso = toque (HoldS 0) o pulsación
+    // MANTENIDA HoldS segundos, y luego WaitMs de pausa. Combos: updown = ▲+▼, stopup = ▲+■,
+    // stopdown = ▼+■. El hub retiene la respuesta mientras emite, así que el await ya pacea. ─────
+    record DdStep(string Cmd, int HoldS = 0, int WaitMs = 0);
+    record DdMacro(string Label, DdStep[] Steps, string? Confirm = null);
+
+    static readonly DdMacro[] DdMacros =
+    {
+        new("Cambio de dirección", new DdStep[]{ new("updown", 6) }),
+        new("Memorizar bajada", new DdStep[]{ new("stopdown", 3) }),
+        new("Memorizar subida", new DdStep[]{ new("stopup", 3) }),
+        new("Movimiento por impulsos", new DdStep[]{ new("prog", 0, 2000), new("up", 0, 2000), new("down", 4) }),
+        new("Eliminar finales de carrera", new DdStep[]{ new("prog", 0, 2000), new("down", 0, 2000), new("prog") },
+            Confirm: "¿Eliminar los finales de carrera del motor? Habrá que volver a calibrar."),
+        new("Eliminar mandos", new DdStep[]{ new("prog", 0, 2000), new("stop", 0, 2000), new("prog") },
+            Confirm: "¿Eliminar TODOS los mandos del motor? Habrá que volver a asociar."),
+        new("Reset de fábrica", new DdStep[]{ new("prog", 9) },
+            Confirm: "¿RESET DE FÁBRICA? Borra mandos, finales de carrera y ajustes del motor."),
+    };
+
+    void AddDdMacroBtn(Layout parent, DdMacro m)
+    {
+        bool dgr = m.Confirm != null;
+        var (sbg, sfg) = RoleColors(BtnRole.Soft);
+        var b = new Button
+        {
+            Text = m.Label, HeightRequest = 52, FontSize = 14, CornerRadius = 12,
+            TextColor = dgr ? Colors.White : sfg,
+            BackgroundColor = dgr ? Color.FromArgb("#B00020") : sbg,
+            Margin = new Thickness(0, 0, 0, 6)
+        };
+        b.Clicked += async (_, _) =>
+        {
+            if (m.Confirm != null && !await DisplayAlert("Confirmar", m.Confirm, "Sí", "No")) return;
+            b.IsEnabled = false;
+            try
+            {
+                for (int i = 0; i < m.Steps.Length; i++)
+                {
+                    var s = m.Steps[i];
+                    Status.Text = $"{m.Label}: paso {i + 1}/{m.Steps.Length}…";
+                    await _hub.TxAsync(_remoteId, s.Cmd, secs: s.HoldS > 0 ? s.HoldS : (int?)null);
+                    if (s.WaitMs > 0) await Task.Delay(s.WaitMs);
+                }
+                Status.Text = $"OK: {m.Label}";
+            }
+            catch (Exception ex) { Status.Text = $"Error: {ex.Message}"; }
+            finally { b.IsEnabled = true; }
+        };
+        parent.Children.Add(b);
     }
 
     record ProgStep(string Cmd, int N, string? Opt = null);
