@@ -162,6 +162,22 @@ public class HubClient
         return JsonSerializer.Deserialize<DdSyncDto>(body, J);
     }
 
+    /// <summary>POST /api/dd/calibrar?id= -> manda la orden de calibrar límites; vuelve enseguida (hasta ~5 s si el motor tarda en confirmar).</summary>
+    public async Task<DdCalDto?> DdCalibrarAsync(int remoteId, CancellationToken ct = default)
+    {
+        using var resp = await _cap.PostAsync($"{Base}/api/dd/calibrar?id={remoteId}", null, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<DdCalDto>(body, J);
+    }
+
+    /// <summary>GET /api/dd/calibrar?id= -> progreso de la calibración (sin radio, instantáneo).</summary>
+    public async Task<DdCalDto?> DdCalEstadoAsync(int remoteId, CancellationToken ct = default)
+    {
+        using var resp = await _http.GetAsync($"{Base}/api/dd/calibrar?id={remoteId}", ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        return JsonSerializer.Deserialize<DdCalDto>(body, J);
+    }
+
     // ---- Dispositivos (sensores de entrada) ----
     public async Task<List<DeviceDto>> GetDevicesAsync(CancellationToken ct = default)
         => await _http.GetFromJsonAsync<List<DeviceDto>>($"{Base}/api/devices", J, ct) ?? new();
