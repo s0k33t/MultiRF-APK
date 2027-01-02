@@ -30,6 +30,7 @@ public partial class ControlPage : ContentPage
     bool _canReadPos;
     Slider? _posSlider, _tiltSlider;
     int _secs;   // item 1: tiempo de pulsación (0-10 s) que el hub aplica a abrir/cerrar/parar (installer; oculto para cliente)
+    CancellationTokenSource? _ddCalCts;   // DD: seguimiento de la calibración de límites (se corta al salir)
     string _serialHex = "";   // io: serial hex del mando (los /api/io/* van por serial, no por id)
     bool _advShown;   // "Opciones avanzadas": etiqueta una sola vez
 
@@ -61,6 +62,7 @@ public partial class ControlPage : ContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        _ddCalCts?.Cancel();   // deja de consultar; la calibración sigue en el hub
         _hub.OnRemoteCover -= OnPushCover;
     }
 
@@ -373,6 +375,7 @@ public partial class ControlPage : ContentPage
                 break;
             case 14:  // DD (Eurotronic KIK): Sincronizar (motor bidireccional) + P2 suelto
                 AddDdSync(box);
+                AddDdCal(box);
                 AddProgBtn(box, "PROG (P2)", "prog");
                 hint = "PROG emite un P2 de este mando, como el botón del mando real.";
                 break;
@@ -660,6 +663,74 @@ public partial class ControlPage : ContentPage
         parent.Children.Add(status);
         _ = RefreshDdAct(status);
     }
+
+    // ───── DD: Calibrar límites. El motor hace solo arriba-abajo-arriba (~1 min con 22 s de
+    // recorrido) y el hub recoge sus avisos en segundo plano; aquí solo se consulta el progreso. ─────
+    void AddDdCal(Layout parent)
+    {
+        var status = new Label { Text = "", FontSize = 12, TextColor = Res("AppMuted", "#686470"), Margin = new Thickness(0, 0, 0, 8) };
+        var (sbg, sfg) = RoleColors(BtnRole.Soft);
+        var cal = new Button
+        {
+            Text = "Calibrar límites", HeightRequest = 52, FontSize = 15, CornerRadius = 12,
+            TextColor = sfg, BackgroundColor = sbg, Margin = new Thickness(0, 0, 0, 6)
+        };
+        cal.Clicked += async (_, _) =>
+        {
+            bool ok = await DisplayAlert("Calibrar límites",
+                "El motor hará solo un recorrido completo: sube, baja y vuelve a subir (alrededor de 1 minuto). " +
+                "No lo pares ni lo muevas con el mando mientras tanto. ¿Calibrar?", "Sí", "No");
+            if (!ok) return;
+            cal.IsEnabled = false;
+            status.Text = "Enviando la orden…";
+            try
+            {
+                var r = await _hub.DdCalibrarAsync(_remoteId);
+                if (r is null)  { status.Text = "Sin respuesta del hub."; cal.IsEnabled = true; return; }
+                if (!r.Ok)      { status.Text = $"No se pudo: {r.Err}."; cal.IsEnabled = true; return; }
+            }
+            catch (Exception ex) { status.Text = $"Error: {ex.Message}"; cal.IsEnabled = true; return; }
+            await SeguirDdCal(status, cal);
+        };
+        parent.Children.Add(cal);
+        parent.Children.Add(status);
+        _ = SeguirDdCal(status, cal, soloSiActiva: true);   // si se reabre la ficha a mitad, retoma
+    }
+
+    async Task SeguirDdCal(Label status, Button cal, bool soloSiActiva = false)
+    {
+        _ddCalCts?.Cancel();
+        var cts = _ddCalCts = new CancellationTokenSource();
+        try
+        {
+            for (int i = 0; i < 180 && !cts.IsCancellationRequested; i++)   // ~6 min como máximo
+            {
+                var e = await _hub.DdCalEstadoAsync(_remoteId, cts.Token);
+                if (e is null) { status.Text = "Sin respuesta del hub."; return; }
+                if (soloSiActiva && i == 0 && !e.Activo) return;         // no hay nada en curso
+                cal.IsEnabled = !e.Activo;
+                status.Text = DdCalTexto(e);
+                if (!e.Activo)
+                {
+                    if (e.Fase == "calibrado" && _canReadPos) await ReadPos();
+                    return;
+                }
+                await Task.Delay(2000, cts.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { status.Text = $"Error: {ex.Message}"; }
+        finally { if (!cts.IsCancellationRequested) cal.IsEnabled = true; }
+    }
+
+    static string DdCalTexto(DdCalDto e) => e.Fase switch
+    {
+        "midiendo"  => $"Calibrando: midiendo el recorrido… ({e.TS} s)",
+        "guardando" => $"Calibrando: guardando… ({e.TS} s)",
+        "calibrado" => e.RecorridoDs > 0 ? $"Calibrado · recorrido {e.RecorridoDs / 10.0:0.0} s" : "Calibrado",
+        "error"     => $"No se pudo calibrar: {e.Err}",
+        _           => ""
+    };
 
     async Task RefreshDdAct(Label status)
     {
